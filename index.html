@@ -218,7 +218,7 @@ button:focus-visible{outline:2px solid var(--honey);outline-offset:3px;border-ra
   <h2 id="winTitle">Level cleared</h2>
   <div class="stars" id="winStars"></div>
   <p id="winSub"></p>
-  <button class="btn" id="bWords" type="button" hidden>Spell words for tools</button>
+  <button class="btn" id="bWords" type="button" hidden>Spell words now (or later in Games)</button>
   <button class="btn" id="bNext" type="button">Next level</button>
   <button class="btn ghost" id="bReplay" type="button">Play again</button>
 </div></div>
@@ -631,7 +631,7 @@ function generate(n, noScramble, salt){
     const tip=$('tip');
     tip.textContent = n===1 ? 'Tap a tile. It slides the way its arrow points if the lane is clear.' : n===2 ? 'Blocked tiles bump back and cost a heart. Clear the whole board.' : n===3 ? 'Each direction has its own color. Press and hold a tile to see its route.' : '';
     if (spec.kind==='chal' && !tip.textContent) tip.textContent='Clear the board in '+g.par+' moves or fewer. Blocked taps count too.';
-    if (mode.letters && !tip.textContent) tip.textContent='Letter tiles drop into your tray. The last seven you clear become your word round.';
+    if (mode.letters && !tip.textContent) tip.textContent='Slide letter tiles off the edge to keep them. Letters that fall into a pit or hole are lost.';
     L.tipShown = !!tip.textContent;
     heartsUI(false);
     layout();
@@ -725,7 +725,8 @@ function generate(n, noScramble, salt){
     }
     const turnSounds=(total,dur,E)=>nodes.forEach(nd=>{ if(nd.turn) sfx.turn(E ? timeAt(E, nd.dist/total)*dur/1000 : nd.dist/total*dur/1000); });
 
-    if ((res.end==='exit'||res.end==='pit') && t.letter) collectLetter(t.letter, 260);
+    if (res.end==='exit' && t.letter) collectLetter(t.letter, 260);
+    else if (res.end==='pit' && t.letter){ const c=t.letter; setTimeout(()=>{ toast('The '+c.toUpperCase()+' was shredded. Steer letters off the edge to keep them.'); tone(260,140,.18,'sawtooth',.05); }, 300); }
     if (res.end==='exit'){
       combo++; sfx.pop(combo);
       const far = Math.max(innerWidth, innerHeight)*1.2, total = dist + far;
@@ -850,6 +851,7 @@ function generate(n, noScramble, salt){
     sfx.win();
     const st=Math.max(1,starsFor()), n=L.n;
     $('bWords').hidden = !(mode.letters && tray.length>=3);
+    if (mode.letters && tray.length>=3 && !(save.sets||[]).includes(tray.join(''))){ save.sets=(save.sets||[]).concat([tray.join('')]).slice(-30); persist(); }
     $('bReplay').hidden = false;
     if (mode.kind==='daily'){
       save.daily[today()]=1; persist();
@@ -933,7 +935,7 @@ function generate(n, noScramble, salt){
   $('bReplay').onclick = ()=>{ hide('vWin'); load(L.n, true, mode.spec); };
   $('bRetry').onclick = ()=>{ hide('vFail'); load(L.n, true, mode.spec); };
   $('bStuck').onclick = ()=>{ hide('vStuck'); load(L.n, true, mode.spec); };
-  $('bWords').onclick = ()=>{ hide('vWin'); $('bWords').hidden=true; trayRound(()=>show('vWin')); tray=[]; };
+  $('bWords').onclick = ()=>{ hide('vWin'); $('bWords').hidden=true; trayRound(()=>show('vWin'), tray.join('')); tray=[]; };
   $('bIntro').onclick = ()=>hide('vIntro');
   $('bLevels').onclick = ()=>{
     const top=Math.max(save.max, L.n);
@@ -1098,13 +1100,16 @@ function generate(n, noScramble, salt){
   function sevenLetterWord(rng){ dict(); const seven=POP.filter(w=>w.length===7 && new Set(w).size>=6); return seven[Math.floor(rng()*seven.length)]; }
 
   /* ---------- letter tiles inside levels ---------- */
-  const isLetterLevel = n => n>=5 && n%3===2;
+  const isLetterLevel = n => n>=5 && n%5===0;
   let tray=[];
   function assignLetters(n){
     const rng=mulberry32(n*7349+11);
     const w=sevenLetterWord(rng);
     const letters=shuffle([...w], rng);
-    const pool=shuffle([...tiles.values()], rng).slice(0, letters.length);
+    // prefer tiles whose own route leaves the board, so a careful player can keep every letter
+    const safe = t => { const tr=trace(t.q,t.r,t.d,L.R,(x,y)=>fixed.has(key(x,y))?1:0,featAt,false); return tr.end!=='pit'; };
+    const all=shuffle([...tiles.values()], rng);
+    const pool=all.filter(safe).concat(all.filter(t=>!safe(t))).slice(0, letters.length);
     pool.forEach((t,i)=>{ t.letter=letters[i]; t.el.firstChild.innerHTML=tileSVG(t.d,t.letter); });
   }
   function trayUI(pop){
@@ -1183,11 +1188,11 @@ function generate(n, noScramble, salt){
   $('wEnter').onclick = enterWord;
   $('wDone').onclick = ()=>{ hide('vWord'); const end=W.onDone; W=null; if (end) end(); };
 
-  function trayRound(then){
-    const letters=tray.slice();
-    openWords({title:'Spell with your letters', sub:'The last letters you cleared. Swipe across letters and lift to play a word.',
+  function trayRound(then, set){
+    const letters=[...set];
+    openWords({title:'Spell with your letters', sub:'Letters you collected in a level. Swipe across letters and lift to play a word.',
       letters, goal:()=>'Tools: 1 at 10 points, 2 at 25, 3 at 45',
-      onDone:()=>{ const s=W0.score; reward(s>=45?3:s>=25?2:s>=10?1:0, s+' points', then); }});
+      onDone:()=>{ const s=W0.score; const i=(save.sets||[]).indexOf(set); if (i>=0){ save.sets.splice(i,1); persist(); } reward(s>=45?3:s>=25?2:s>=10?1:0, s+' points', then); }});
     const W0=W;
   }
   function combRound(){
@@ -1235,7 +1240,8 @@ function generate(n, noScramble, salt){
   }
   function openGames(){
     const t=today(), doneToday=!!save.daily[t];
-    $('gameList').innerHTML =
+    const sets=save.sets||[];
+    $('gameList').innerHTML = (sets.length ? '<button type="button" class="trow" data-g="sets"><span><b>Saved letters</b><small>Letter sets from levels you haven\u2019t spelled yet. Up to 3 tools each.</small></span><em>'+sets.length+'</em></button>' : '') +
       '<button type="button" class="trow" data-g="daily"'+(doneToday?' disabled':'')+'><span><b>Daily board</b><small>'+(doneToday?'Cleared today. A new one arrives tomorrow.':'The same board for everyone today. Clear it for 3 tools.')+'</small></span></button>'+
       '<button type="button" class="trow" data-g="chal"><span><b>Challenge '+save.chal+'</b><small>Clear the board within a set number of moves. Earns 2 tools.</small></span></button>'+
       '<button type="button" class="trow" data-g="comb"><span><b>Honeycomb</b><small>Make words from seven letters. Up to 3 tools.</small></span></button>'+
@@ -1246,7 +1252,7 @@ function generate(n, noScramble, salt){
   $('bGamesClose').onclick = ()=>hide('vGames');
   $('gameList').onclick = e=>{
     const b=e.target.closest('[data-g]'); if (!b) return; hide('vGames'); setArmed(null);
-    ({daily:startDaily, chal:startChallenge, comb:combRound, rack:rackRound})[b.dataset.g]();
+    ({daily:startDaily, chal:startChallenge, comb:combRound, rack:rackRound, sets:()=>trayRound(null, save.sets[0])})[b.dataset.g]();
   };
 
   let rz; addEventListener('resize', ()=>{ clearTimeout(rz); rz=setTimeout(()=>L&&layout(), 60); });
