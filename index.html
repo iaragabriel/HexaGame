@@ -44,6 +44,14 @@ button:focus-visible{outline:2px solid var(--honey);outline-offset:3px;border-ra
 .hearts svg{width:24px;height:24px;transition:transform .2s, opacity .2s}
 .hearts .gone{opacity:.22;transform:scale(.8)}
 .hearts .relaxed{font-size:13px;color:var(--muted);letter-spacing:.06em;text-transform:uppercase;font-weight:700}
+.hearts .mv{font-size:13px;font-weight:800;color:var(--text);padding:3px 8px;border-radius:10px;background:rgba(255,255,255,.07);font-variant-numeric:tabular-nums;white-space:nowrap}
+.hearts .low{color:#ff8f8f}
+.hearts .mv.low{background:rgba(255,143,143,.14)}
+.trow.off .ticon,.trow.off span{opacity:.45}
+.buy{flex:none;padding:7px 10px;border-radius:12px;background:var(--honey);color:#2b1a00;font-weight:800;font-size:13px;white-space:nowrap}
+.buy:disabled{background:rgba(255,255,255,.08);color:var(--muted)}
+.honeybal{font-weight:800;color:var(--honey)}
+.rew.ok{grid-column:1/-1;background:var(--honey);color:#2b1a00;font-size:16px}
 .shake{animation:shake .38s}
 @keyframes shake{20%{transform:translateX(-5px)}40%{transform:translateX(5px)}60%{transform:translateX(-3px)}80%{transform:translateX(2px)}}
 
@@ -245,15 +253,15 @@ button:focus-visible{outline:2px solid var(--honey);outline-offset:3px;border-ra
 
 <div class="veil" id="vTools" hidden><div class="card">
   <h2>Tools</h2>
-  <p>Tools stay with you between levels. Earn more in Games.</p>
+  <p>Honey: <span class="honeybal" id="honeyBal">0</span>. Earn it by clearing levels on target and in Games. Tap a tool to use it.</p>
   <div class="tlist" id="toolList"></div>
-  <button class="btn" id="bToolsGames" type="button">Earn more tools</button>
+  <button class="btn" id="bToolsGames" type="button">Earn more honey</button>
   <button class="btn ghost" id="bToolsClose" type="button">Close</button>
 </div></div>
 
 <div class="veil" id="vGames" hidden><div class="card">
   <h2>Games</h2>
-  <p>Win tools here when a level gets tough.</p>
+  <p>Earn honey here to spend on tools.</p>
   <div class="tlist" id="gameList"></div>
   <button class="btn ghost" id="bGamesClose" type="button">Close</button>
 </div></div>
@@ -315,7 +323,7 @@ function trace(q,r,d,R,cellAt,featAt,dockAsFloor){
   const endAt = (e,extra) => Object.assign({end:e, pts, cells, touched}, extra||{});
   for (let i=0;i<400;i++){
     const nx=x+DIRS[d][0], ny=y+DIRS[d][1];
-    if (hexDist(nx,ny)>R){ pts.push([nx,ny,d]); return endAt('exit'); }
+    if (typeof R==='number' ? hexDist(nx,ny)>R : !R.has(key(nx,ny))){ pts.push([nx,ny,d]); return endAt('exit'); }   // R: radius, or the set of board cells (off-board cells are drops)
     const c=cellAt(nx,ny);
     if (c===1 || c===3){ const l=pts[pts.length-1]; if (pts.length===1 || l[0]!==x || l[1]!==y) pts.push([x,y,d]); return endAt(c===3?'glass':'blocked', {at:[nx,ny]}); }
     x=nx; y=ny; cells++;
@@ -420,7 +428,7 @@ function generate(n, noScramble, salt){
       for (const [q,r] of shuffle(cells.slice(), rng)){
         const cand = [];
         for (let d=0; d<6; d++){
-          const t=trace(q,r,d,R,cellAt,featAt,true);
+          const t=trace(q,r,d,shape,cellAt,featAt,true);
           if (t.end==='exit' || t.end==='pit') cand.push({d, deps:t.cells + 2*t.touched.length});
           // aimed at an obstacle, but a crumble tile lies in between: once it breaks, the tile drops in the hole instead
           else if (t.end==='blocked' && t.touched.some(k=>feats.get(k).t==='crumble')) cand.push({d, deps:t.cells + 2*t.touched.length + (t.at && solidBase.has(key(...t.at)) ? 14 : 6)});
@@ -431,7 +439,7 @@ function generate(n, noScramble, salt){
         else pick = cand[Math.floor(rng()*cand.length)];
         occ.add(key(q,r)); tiles.push({q,r,d:pick.d});
       }
-      const B = {R, tiles, stones:stones.map(unkey), rotators:rotators.map(unkey), feats:[...feats].map(([k,f])=>[...unkey(k),f])};
+      const B = {R:shape, tiles, stones:stones.map(unkey), rotators:rotators.map(unkey), feats:[...feats].map(([k,f])=>[...unkey(k),f])};
       const s = solve(B);
       if (!s.ok) continue;
       const featUsed = [...feats.keys()].filter(k=>s.used.has(k)).length;
@@ -447,7 +455,7 @@ function generate(n, noScramble, salt){
   // Pick the scramble that leaves the most tiles around the rotator aimed straight at an obstacle.
   const fixedSolid = new Set([...best.stones, ...best.rotators].map(([q,r])=>key(q,r)));
   const featMap = new Map(best.feats.map(([q,r,f])=>[key(q,r),f]));
-  const facesObstacle = t => { const tr=trace(t.q,t.r,t.d,R,(x,y)=>fixedSolid.has(key(x,y))||tmap.has(key(x,y))?1:0,(x,y)=>featMap.get(key(x,y))||null,true); return tr.end==='blocked' && tr.at && fixedSolid.has(key(...tr.at)) ? 2 : tr.end==='blocked' ? 1 : 0; };
+  const facesObstacle = t => { const tr=trace(t.q,t.r,t.d,shape,(x,y)=>fixedSolid.has(key(x,y))||tmap.has(key(x,y))?1:0,(x,y)=>featMap.get(key(x,y))||null,true); return tr.end==='blocked' && tr.at && fixedSolid.has(key(...tr.at)) ? 2 : tr.end==='blocked' ? 1 : 0; };
   let rotTaps = 0; const rotTurns = [];
   if (!noScramble) best.rotators.forEach(([q,r])=>{
     const ring = DIRS.map(([a,b])=>tmap.get(key(q+a,r+b))).filter(Boolean);
@@ -539,9 +547,11 @@ function generate(n, noScramble, salt){
 
   function heartsUI(lost){
     const h=$('hearts');
-    if (mode.kind==='chal'){ const left=mode.par-mode.moves; h.innerHTML='<span class="relaxed'+(left<=3?' low':'')+'">Moves '+left+'</span>'; return; }
-    if (save.relaxed){ h.innerHTML='<span class="relaxed">Relaxed</span>'; return; }
-    h.innerHTML = [...Array(Math.max(3,hearts))].map((_,i)=>i).map(i=>'<svg class="'+(i>=hearts?'gone':'')+'"><use href="#heart"/></svg>').join('');
+    const left=mode.limit-mode.moves;
+    const mv = save.relaxed && mode.kind!=='chal' ? '<span class="mv">'+mode.moves+' moves</span>' : '<span class="mv'+(left<=2?' low':'')+'">'+left+' left</span>';
+    if (mode.kind==='chal'){ h.innerHTML=mv; return; }
+    if (save.relaxed){ h.innerHTML=mv; return; }
+    h.innerHTML = [...Array(Math.max(3,hearts))].map((_,i)=>i).map(i=>'<svg class="'+(i>=hearts?'gone':'')+'"><use href="#heart"/></svg>').join('') + mv;
     if (lost){ h.classList.remove('shake'); void h.offsetWidth; h.classList.add('shake'); }
   }
 
@@ -607,16 +617,19 @@ function generate(n, noScramble, salt){
     }
   }
 
+  // spare moves allowed beyond the fewest possible: generous early, tight later
+  const slackFor = n => n<10 ? 5 : n<30 ? 4 : n<60 ? 3 : n<100 ? 2 : 1;
   function makeTile(t){ const el=document.createElement('div'); el.className='tile'; el.innerHTML='<div class="in">'+tileSVG(t.d)+'</div>'; $('tiles').appendChild(el); return el; }
   function load(n, animateIn=true, spec){
     spec = spec || {kind:'level'};
-    mode = {kind:spec.kind, spec, moves:0, par:0, letters:false};
+    mode = {kind:spec.kind, spec, moves:0, par:0, limit:0, letters:false};
     done=false; hearts=3; misses=0; combo=0; tray=[]; if (typeof setArmed==='function') setArmed(null);
     ['vWin','vFail','vStuck','vReward','vWord'].forEach(id=>hide(id));
     if (spec.kind==='level'){ save.level=n; persist(); }
     const g = generate(n, false, spec.salt||0);
     mode.par = g.par;
-    L = {n, R:g.R, shape:g.shape};
+    mode.limit = spec.kind==='chal' ? g.par : g.par + (spec.kind==='daily' ? 2 : slackFor(n));
+    L = {n, R:new Set(g.shape.map(([q,r])=>key(q,r))), shape:g.shape};
     tiles = new Map(); fixed = new Map(); feats = new Map(g.feats.map(([q,r,f])=>[key(q,r),f]));
     $('tiles').innerHTML='';
     for (const t of g.tiles){ const tt={q:t.q,r:t.r,d:t.d}; tt.el=makeTile(tt); tiles.set(key(t.q,t.r), tt); }
@@ -629,7 +642,7 @@ function generate(n, noScramble, salt){
     if (spec.kind==='level' && isLetterLevel(n)){ mode.letters=true; assignLetters(n); }
     trayUI(false); if (typeof toolsUI==='function') toolsUI();
     const tip=$('tip');
-    tip.textContent = n===1 ? 'Tap a tile. It slides the way its arrow points if the lane is clear.' : n===2 ? 'Blocked tiles bump back and cost a heart. Clear the whole board.' : n===3 ? 'Each direction has its own color. Press and hold a tile to see its route.' : '';
+    tip.textContent = n===1 ? 'Tap a tile. It slides the way its arrow points if the lane is clear. Moves are limited.' : n===4 && spec.kind==='level' ? 'Clear the board within the target number of moves to earn honey. Spend honey on tools.' : n===2 ? 'Blocked tiles bump back and cost a heart. Clear the whole board.' : n===3 ? 'Each direction has its own color. Press and hold a tile to see its route.' : '';
     if (spec.kind==='chal' && !tip.textContent) tip.textContent='Clear the board in '+g.par+' moves or fewer. Blocked taps count too.';
     if (mode.letters && !tip.textContent) tip.textContent='Slide letter tiles off the edge to keep them. Letters that fall into a pit or hole are lost.';
     L.tipShown = !!tip.textContent;
@@ -694,7 +707,8 @@ function generate(n, noScramble, salt){
   function afterMove(){
     if (done) return;
     if (!tiles.size){ done=true; setTimeout(win, 650); return; }
-    if (mode.kind==='chal'){ heartsUI(false); if (mode.moves>=mode.par){ done=true; setTimeout(()=>{ $('failTitle').textContent='Out of moves'; $('failText').textContent='Same board, same limit. Look for the tiles that open the most room first.'; fail(); }, 700); return; } }
+    heartsUI(false);
+    if ((mode.kind==='chal' || !save.relaxed) && mode.moves>=mode.limit){ done=true; setTimeout(()=>{ $('failTitle').textContent='Out of moves'; $('failText').textContent='Same board, same limit. Plan which tiles open the most room before you tap.'; fail(true); }, 700); return; }
     // dead end: no tile can move, even after spending the rotators' remaining turns
     const anyMove=()=>[...tiles.entries()].some(([k,t])=>{ tiles.delete(k); const e=trace(t.q,t.r,t.d,L.R,cellAt,featAt,false).end; tiles.set(k,t); return e!=='blocked'; });
     if (anyMove()) return;
@@ -729,14 +743,16 @@ function generate(n, noScramble, salt){
     else if (res.end==='pit' && t.letter){ const c=t.letter; setTimeout(()=>{ toast('The '+c.toUpperCase()+' was shredded. Steer letters off the edge to keep them.'); tone(260,140,.18,'sawtooth',.05); }, 300); }
     if (res.end==='exit'){
       combo++; sfx.pop(combo);
-      const far = Math.max(innerWidth, innerHeight)*1.2, total = dist + far;
-      const kf = nodes.map(nd=>({transform:tf(nd.x,nd.y,nd.rot), opacity:1, offset:nd.dist/total}));
-      kf.push({transform:tf(end.x+ux*far*.8, end.y+uy*far*.8, end.rot), opacity:1, offset:(dist+far*.8)/total});
-      kf.push({transform:tf(end.x+ux*far, end.y+uy*far, end.rot, .9), opacity:0, offset:1});
-      const dur = 240 + dist/1.6 + far/4;
-      inner.animate(kf,{duration:dur, easing:'cubic-bezier('+EASE_OUT.join(',')+')', fill:'forwards'}).onfinish = () => t.el.remove();
-      turnSounds(total,dur,EASE_OUT);
-      ck_breaks.forEach(b=>breakCrumble(b.ck, timeAt(EASE_OUT, b.at/total)*dur+40));
+      // slide to the board's edge, then tip over it and drop out of sight
+      const edge = Math.max(0, dist - step*.45), travel = 150 + edge/1.3, dur = travel + 340, fr = travel/dur, total = edge || 1;
+      const kf = nodes.filter(nd=>nd.dist<=edge).map(nd=>({transform:tf(nd.x,nd.y,nd.rot), opacity:1, filter:'brightness(1)', offset:nd.dist/total*fr}));
+      kf.push({transform:tf(end.x-ux*step*.45, end.y-uy*step*.45, end.rot), opacity:1, filter:'brightness(1)', offset:fr});
+      kf.push({transform:tf(end.x-ux*step*.1, end.y-uy*step*.1+step*.12, end.rot+10,.72), opacity:.85, filter:'brightness(.6)', offset:fr+(1-fr)*.45});
+      kf.push({transform:tf(end.x+ux*step*.05, end.y+uy*step*.05+step*.35, end.rot+18,.4), opacity:0, filter:'brightness(.3)', offset:1});
+      inner.animate(kf,{duration:dur, easing:'linear', fill:'forwards'}).onfinish = () => t.el.remove();
+      tone(540,240,.24,'sine',.07,travel/1000*.9);
+      turnSounds(edge||1, travel);
+      ck_breaks.forEach(b=>breakCrumble(b.ck, Math.min(1,b.at/total)*travel+40));
     } else if (res.end==='pit'){
       combo++; sfx.pop(combo);
       const travel = 160 + dist/1.3, dur = travel + 320, fr = travel/dur;
@@ -845,7 +861,9 @@ function generate(n, noScramble, salt){
   }
   function hidePreview(){ const p=$('preview'); if (p) p.innerHTML=''; $('tip').classList.remove('live'); if (L) $('tip').textContent = L.tipShown ? ({1:'Tap a tile. It slides the way its arrow points if the lane is clear.',2:'Blocked tiles bump back and cost a heart. Clear the whole board.',3:'Each direction has its own color. Press and hold a tile to see its route.'}[L.n]||'') : ''; }
 
-  function starsFor(){ return save.relaxed ? (misses===0?3:misses<=2?2:1) : hearts; }
+  function starsFor(){ const extra=mode.moves-mode.par; return extra<=0 ? 3 : extra<=2 ? 2 : 1; }
+  const honeyFor = st => st===3 ? 5 : st===2 ? 2 : 0;
+  function addHoney(n){ save.honey=(save.honey||0)+n; persist(); }
   function starRow(n, el){ el.innerHTML=[0,1,2].map(i=>'<svg class="'+(i<n?'on':'')+'" style="animation-delay:'+(i*.12+.1)+'s"><use href="#star" fill="'+(i<n?'#f6b84b':'rgba(255,255,255,.1)')+'" stroke="'+(i<n?'#ffd98c':'rgba(255,255,255,.12)')+'"/></svg>').join(''); }
   function win(){
     sfx.win();
@@ -857,24 +875,26 @@ function generate(n, noScramble, salt){
       save.daily[today()]=1; persist();
       $('winTitle').textContent='Daily board cleared'; starRow(st,$('winStars')); $('winSub').textContent='A new board arrives tomorrow.';
       $('bNext').textContent='Back to level '+save.level; $('bReplay').hidden=true;
-      return reward(3, 'Daily board cleared', ()=>show('vWin'));
+      return reward(st===3?12:st===2?8:4, 'Daily board cleared', ()=>show('vWin'));
     }
     if (mode.kind==='chal'){
       const used=mode.moves; save.chal++; persist();
       $('winTitle').textContent='Challenge cleared'; starRow(3,$('winStars')); $('winSub').textContent='Cleared in '+used+' of '+mode.par+' moves.';
       $('bNext').textContent='Back to level '+save.level; $('bReplay').hidden=true;
-      return reward(2, 'Challenge cleared', ()=>show('vWin'));
+      return reward(8, 'Challenge cleared', ()=>show('vWin'));
     }
     const first = !save.stars[n];
     save.stars[n]=Math.max(save.stars[n]||0, st); save.max=Math.max(save.max, n+1); persist();
-    $('winTitle').textContent = st===3 ? 'Flawless' : 'Level '+n+' cleared';
+    // honey only for improving on your best result for this level, so replays can't farm it
+    const prevBest = first ? 0 : (save.best||{})[n]||0, h = Math.max(0, honeyFor(st)-honeyFor(prevBest));
+    save.best=save.best||{}; save.best[n]=Math.max(prevBest, st); if (h) addHoney(h);
+    $('winTitle').textContent = st===3 ? 'On target' : 'Level '+n+' cleared';
     starRow(st, $('winStars'));
-    $('winSub').textContent = misses===0 ? 'No blocked taps.' : misses===1 ? '1 blocked tap.' : misses+' blocked taps.';
+    $('winSub').textContent = 'Cleared in '+mode.moves+' moves. Target: '+mode.par+'.' + (h ? ' +'+h+' honey.' : st<3 ? ' Hit the target for 5 honey.' : '');
     $('bNext').textContent='Next level';
-    if (first && n%5===0) return reward(1, 'Level '+n+' bonus', ()=>show('vWin'));
     show('vWin');
   }
-  function fail(){ if (mode.kind!=='chal'){ $('failTitle').textContent='Out of hearts'; $('failText').textContent='Same board, fresh hearts. Look for tiles with a clear lane to the edge.'; } sfx.fail(); $('board').classList.remove('shake'); void $('board').offsetWidth; $('board').classList.add('shake'); setTimeout(()=>show('vFail'),300); }
+  function fail(outOfMoves){ if (!outOfMoves){ $('failTitle').textContent='Out of hearts'; $('failText').textContent='Same board, fresh hearts. Look for tiles with a clear lane to the edge.'; } sfx.fail(); $('board').classList.remove('shake'); void $('board').offsetWidth; $('board').classList.add('shake'); setTimeout(()=>show('vFail'),300); }
   function show(id){ $(id).hidden=false; }
   function hide(id){ $(id).hidden=true; }
 
@@ -953,7 +973,7 @@ function generate(n, noScramble, salt){
   $('bReset').onclick = ()=>{
     const b=$('bReset');
     if (b.textContent!=='Tap again to erase all progress'){ b.textContent='Tap again to erase all progress'; return; }
-    save={level:1,max:1,stars:{},sound:save.sound,relaxed:save.relaxed,seen:{},ver:3,tools:{hammer:2,nudge:3,bridge:2,heart:2,peek:3},daily:{},chal:1}; persist(); hide('vSettings'); load(1);
+    save={level:1,max:1,stars:{},sound:save.sound,relaxed:save.relaxed,seen:{},ver:3,tools:{hammer:1,nudge:1,bridge:1,heart:1,peek:1},honey:0,eco:1,daily:{},chal:1}; persist(); hide('vSettings'); load(1);
   };
   document.querySelectorAll('.veil').forEach(v=>v.addEventListener('click', e=>{ if(e.target===v && ['vLevels','vSettings','vTools','vGames'].includes(v.id)) hide(v.id); }));
 
@@ -966,6 +986,7 @@ function generate(n, noScramble, salt){
     heart:{name:'Extra heart', what:'Add a heart to this level, up to five.'},
     peek:{name:'Peek', what:'Number the next three safe moves.'},
   };
+  const PRICE = {heart:6, nudge:10, bridge:14, hammer:18, peek:25};
   const TOOL_ICON = {
     hammer:'<path d="M14 4l6 6-3 3-6-6z"/><path d="M12.5 8.5L4 17l3 3 8.5-8.5"/>',
     nudge:'<path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4v5h-5"/>',
@@ -973,7 +994,9 @@ function generate(n, noScramble, salt){
     heart:'<path d="M12 20s-7-4.4-9-8.7C1.8 8.2 3.8 5 7 5c2 0 3.4 1 4.2 2.4h1.6C13.6 6 15 5 17 5c3.2 0 5.2 3.2 4 6.3C19 15.6 12 20 12 20z"/>',
     peek:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
   };
-  if (!save.tools) save.tools = {hammer:2, nudge:3, bridge:2, heart:2, peek:3};
+  if (!save.tools) save.tools = {hammer:1, nudge:1, bridge:1, heart:1, peek:1};
+  // move to the honey economy once: trim the old free stockpile to two of each
+  if (!save.eco){ for (const id in save.tools) save.tools[id]=Math.min(2, save.tools[id]||0); save.honey=save.honey||0; save.eco=1; persist(); }
   if (!save.daily) save.daily = {};
   if (!save.chal) save.chal = 1;
   const toolSvg = id => '<svg viewBox="0 0 24 24" class="ticon">'+TOOL_ICON[id]+'</svg>';
@@ -1064,30 +1087,33 @@ function generate(n, noScramble, salt){
 
   /* ---------- tools sheet ---------- */
   function toolsUI(){
-    $('toolList').innerHTML = Object.keys(TOOLS).map(id=>'<button type="button" class="trow" data-t="'+id+'"'+((save.tools[id]||0)?'':' disabled')+'>'+toolSvg(id)+'<span><b>'+TOOLS[id].name+'</b><small>'+TOOLS[id].what+'</small></span><em>'+(save.tools[id]||0)+'</em></button>').join('');
+    const hb=save.honey||0;
+    $('honeyBal').textContent = hb;
+    $('toolList').innerHTML = Object.keys(TOOLS).map(id=>'<div class="trow'+((save.tools[id]||0)?'':' off')+'" data-t="'+id+'" role="button">'+toolSvg(id)+'<span><b>'+TOOLS[id].name+'</b><small>'+TOOLS[id].what+'</small></span><em>'+(save.tools[id]||0)+'</em><button type="button" class="buy" data-buy="'+id+'"'+(hb>=PRICE[id]?'':' disabled')+'>Buy '+PRICE[id]+'</button></div>').join('');
     $('toolCount').textContent = Object.values(save.tools).reduce((a,b)=>a+b,0);
   }
   $('bTools').onclick = ()=>{ if (armed){ setArmed(null); return; } toolsUI(); show('vTools'); };
-  $('toolList').onclick = e=>{ const b=e.target.closest('[data-t]'); if (b) useTool(b.dataset.t); };
+  $('toolList').onclick = e=>{
+    const buy=e.target.closest('[data-buy]');
+    if (buy){ const id=buy.dataset.buy; if ((save.honey||0)<PRICE[id]) return; save.honey-=PRICE[id]; save.tools[id]=(save.tools[id]||0)+1; persist(); sfx.pop(6); toolsUI(); return; }
+    const b=e.target.closest('[data-t]'); if (b && (save.tools[b.dataset.t]||0)) useTool(b.dataset.t); };
   $('bToolsClose').onclick = ()=>hide('vTools');
   $('bToolsGames').onclick = ()=>{ hide('vTools'); openGames(); };
 
   /* ---------- rewards ---------- */
-  let rewardLeft=0, rewardThen=null;
+  let rewardThen=null;
+  /* rewards are honey, spent on tools in the Tools sheet */
   function reward(n, title, then){
     if (n<=0){ if (then) then(); return; }
-    rewardLeft=n; rewardThen=then||null;
+    addHoney(n); rewardThen=then||null;
     $('rewTitle').textContent=title;
-    renderReward(); show('vReward'); sfx.win();
-  }
-  function renderReward(){
-    $('rewSub').textContent = 'Pick '+rewardLeft+' tool'+(rewardLeft>1?'s':'')+' to keep.';
-    $('rewList').innerHTML = Object.keys(TOOLS).map(id=>'<button type="button" class="rew" data-t="'+id+'">'+toolSvg(id)+'<span>'+TOOLS[id].name+'</span><em>'+(save.tools[id]||0)+'</em></button>').join('');
+    $('rewSub').innerHTML = '+'+n+' honey. You have <span class="honeybal">'+save.honey+'</span>. Spend it on tools in the Tools sheet.';
+    $('rewList').innerHTML = '<button type="button" class="rew ok" data-ok="1">Collect</button>';
+    show('vReward'); sfx.win();
   }
   $('rewList').onclick = e=>{
-    const b=e.target.closest('[data-t]'); if (!b || rewardLeft<=0) return;
-    save.tools[b.dataset.t]=(save.tools[b.dataset.t]||0)+1; persist(); rewardLeft--; sfx.pop(4+rewardLeft);
-    if (rewardLeft<=0){ hide('vReward'); const t=rewardThen; rewardThen=null; if (t) t(); } else renderReward();
+    if (!e.target.closest('[data-ok]')) return;
+    hide('vReward'); const t=rewardThen; rewardThen=null; if (t) t();
   };
 
   /* ---------- dictionary ---------- */
@@ -1191,8 +1217,8 @@ function generate(n, noScramble, salt){
   function trayRound(then, set){
     const letters=[...set];
     openWords({title:'Spell with your letters', sub:'Letters you collected in a level. Swipe across letters and lift to play a word.',
-      letters, goal:()=>'Tools: 1 at 10 points, 2 at 25, 3 at 45',
-      onDone:()=>{ const s=W0.score; const i=(save.sets||[]).indexOf(set); if (i>=0){ save.sets.splice(i,1); persist(); } reward(s>=45?3:s>=25?2:s>=10?1:0, s+' points', then); }});
+      letters, goal:()=>'Honey: 3 at 10 points, 6 at 25, 10 at 45',
+      onDone:()=>{ const s=W0.score; const i=(save.sets||[]).indexOf(set); if (i>=0){ save.sets.splice(i,1); persist(); } reward(s>=45?10:s>=25?6:s>=10?3:0, s+' points', then); }});
     const W0=W;
   }
   function combRound(){
@@ -1200,8 +1226,8 @@ function generate(n, noScramble, salt){
     const w=sevenLetterWord(rng); const letters=shuffle([...w], rng);
     const total=POP.filter(x=>canMake(x,letters)).length;
     openWords({title:'Honeycomb', sub:'Swipe across letters and lift to play a word. Each letter once per word.', letters,
-      goal:()=>'Tools: 1 at 15 points, 2 at 35, 3 at 60 · '+W.found.length+' of about '+total+' common words',
-      onDone:()=>{ const s=W0.score; reward(s>=60?3:s>=35?2:s>=15?1:0, s+' points', null); }});
+      goal:()=>'Honey: 3 at 15 points, 6 at 35, 10 at 60 · '+W.found.length+' of about '+total+' common words',
+      onDone:()=>{ const s=W0.score; reward(s>=60?10:s>=35?6:s>=15?3:0, s+' points', null); }});
     const W0=W;
   }
   const BAG='aaaaaaaaabbccddddeeeeeeeeeeeeffggghhiiiiiiiiijkllllmmnnnnnnooooooooppqrrrrrrssssttttttuuuuvvwwxyyz';
@@ -1224,7 +1250,7 @@ function generate(n, noScramble, salt){
         onWord:(w,s)=>{ got+=s; last='You played '+w.toUpperCase()+' for '+s+'. The best was '+R.best.toUpperCase()+' for '+R.bs+'.'; setTimeout(()=>{ hide('vWord'); W=null; if (round<3) next(); else finish(); }, 350); },
         onDone:()=>{ last='Skipped. The best was '+R.best.toUpperCase()+' for '+R.bs+'.'; if (round<3) next(); else finish(); }});
     };
-    const finish=()=>{ const pct=max? got/max : 0; reward(pct>=.9?3:pct>=.65?2:pct>=.4?1:0, Math.round(pct*100)+'% of the best possible', null); if (pct<.4) toast(last+' Score 40% of the best to earn a tool.'); };
+    const finish=()=>{ const pct=max? got/max : 0; reward(pct>=.9?10:pct>=.65?6:pct>=.4?3:0, Math.round(pct*100)+'% of the best possible', null); if (pct<.4) toast(last+' Score 40% of the best to earn honey.'); };
     next();
   }
 
@@ -1241,11 +1267,11 @@ function generate(n, noScramble, salt){
   function openGames(){
     const t=today(), doneToday=!!save.daily[t];
     const sets=save.sets||[];
-    $('gameList').innerHTML = (sets.length ? '<button type="button" class="trow" data-g="sets"><span><b>Saved letters</b><small>Letter sets from levels you haven\u2019t spelled yet. Up to 3 tools each.</small></span><em>'+sets.length+'</em></button>' : '') +
-      '<button type="button" class="trow" data-g="daily"'+(doneToday?' disabled':'')+'><span><b>Daily board</b><small>'+(doneToday?'Cleared today. A new one arrives tomorrow.':'The same board for everyone today. Clear it for 3 tools.')+'</small></span></button>'+
-      '<button type="button" class="trow" data-g="chal"><span><b>Challenge '+save.chal+'</b><small>Clear the board within a set number of moves. Earns 2 tools.</small></span></button>'+
-      '<button type="button" class="trow" data-g="comb"><span><b>Honeycomb</b><small>Make words from seven letters. Up to 3 tools.</small></span></button>'+
-      '<button type="button" class="trow" data-g="rack"><span><b>Letter rack</b><small>Three racks, one best word each. Up to 3 tools.</small></span></button>';
+    $('gameList').innerHTML = (sets.length ? '<button type="button" class="trow" data-g="sets"><span><b>Saved letters</b><small>Letter sets from levels you haven\u2019t spelled yet. Up to 10 honey each.</small></span><em>'+sets.length+'</em></button>' : '') +
+      '<button type="button" class="trow" data-g="daily"'+(doneToday?' disabled':'')+'><span><b>Daily board</b><small>'+(doneToday?'Cleared today. A new one arrives tomorrow.':'The same board for everyone today. Up to 12 honey.')+'</small></span></button>'+
+      '<button type="button" class="trow" data-g="chal"><span><b>Challenge '+save.chal+'</b><small>Clear the board within a set number of moves. Exact move limit. Earns 8 honey.</small></span></button>'+
+      '<button type="button" class="trow" data-g="comb"><span><b>Honeycomb</b><small>Make words from seven letters. Up to 10 honey.</small></span></button>'+
+      '<button type="button" class="trow" data-g="rack"><span><b>Letter rack</b><small>Three racks, one best word each. Up to 10 honey.</small></span></button>';
     show('vGames');
   }
   $('bGames').onclick = openGames;
