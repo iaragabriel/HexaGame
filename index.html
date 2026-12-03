@@ -64,6 +64,9 @@ button:focus-visible{outline:2px solid var(--honey);outline-offset:3px;border-ra
 .tile{position:absolute;left:0;top:0;will-change:transform;pointer-events:none}
 .tile .in{width:100%;height:100%;will-change:transform}
 .tile svg{display:block;width:100%;height:100%;overflow:visible}
+.chip{position:relative;width:100%;height:100%;transform-style:preserve-3d}
+.chip>svg{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.chip>svg:not(:last-child){backface-visibility:visible;-webkit-backface-visibility:visible}
 .tile.moving{z-index:5}
 .tile.hint .in{animation:hint 1s ease-in-out 3}
 @keyframes hint{50%{transform:scale(1.14);filter:brightness(1.25) drop-shadow(0 0 10px rgba(255,236,170,.9))}}
@@ -149,7 +152,25 @@ button:focus-visible{outline:2px solid var(--honey);outline-offset:3px;border-ra
 .toast.show{animation:fade .2s ease-out}
 .ticon{width:28px;height:28px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .tlist{display:flex;flex-direction:column;gap:8px;margin:4px 0 16px;text-align:left}
-.trow{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:16px;background:rgba(255,255,255,.05);border:1px solid var(--line);text-align:left;color:var(--text)}
+.trow{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:16px;background:rgba(255,255,255,.05);border:1px solid var(--line);text-align:left;color:var(--text);cursor:pointer}
+.trow .use{display:flex;align-items:center;gap:12px;flex:1;min-width:0;padding:0;margin:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.trow .use:active{opacity:.7}
+.intro-art svg.demo{width:min(100%,260px);height:112px}
+.demo .d{transform-box:fill-box;transform-origin:center}
+.demo .hm{animation:dHam 2.6s infinite}.demo .st{animation:dStone 2.6s infinite}.demo .sh{animation:dShard 2.6s infinite;opacity:0}
+@keyframes dHam{0%,15%{transform:translate(40px,-40px) rotate(35deg)}35%{transform:translate(0,-8px) rotate(-25deg)}45%{transform:translate(4px,-14px) rotate(-10deg)}70%,100%{transform:translate(40px,-40px) rotate(35deg);opacity:1}}
+@keyframes dStone{0%,34%{transform:scale(1);opacity:1}46%{transform:scale(.6) rotate(-8deg);opacity:0}85%{transform:scale(.6);opacity:0}100%{transform:scale(1);opacity:1}}
+@keyframes dShard{0%,34%{opacity:0;transform:translate(0,0)}38%{opacity:1}60%{opacity:0;transform:translate(var(--dx),var(--dy))}100%{opacity:0}}
+.demo .tapc{animation:dTap 2.6s infinite;opacity:0}
+@keyframes dTap{0%,18%{opacity:0;transform:scale(.4)}24%{opacity:.9;transform:scale(1)}36%{opacity:0;transform:scale(1.5)}100%{opacity:0}}
+.demo .nd{animation:dNudge 2.6s infinite}
+@keyframes dNudge{0%,30%{transform:rotate(0)}48%,85%{transform:rotate(60deg)}100%{transform:rotate(0)}}
+.demo .hop{animation:dHop 2.8s infinite}
+@keyframes dHop{0%,25%{transform:translate(0,0) scale(1);opacity:1}45%{transform:translate(70px,-26px) scale(1.18)}60%{transform:translate(140px,0) scale(1);opacity:1}78%{transform:translate(200px,60px) scale(.8) rotate(25deg);opacity:0}100%{opacity:0}}
+.demo .pk{animation:dPeek 2.6s infinite;opacity:0}
+@keyframes dPeek{0%,20%{opacity:0;transform:scale(.3)}32%,80%{opacity:1;transform:scale(1)}100%{opacity:0}}
+.demo .ht{animation:dHeart 2.4s infinite;opacity:0}
+@keyframes dHeart{0%,25%{opacity:0;transform:translate(0,-30px) scale(1.6)}45%,85%{opacity:1;transform:translate(0,0) scale(1)}100%{opacity:0}}
 .trow span{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
 .trow small{color:var(--muted);font-size:13px;line-height:1.3}
 .trow em{font-style:normal;font-weight:800;font-size:18px;color:var(--honey);font-variant-numeric:tabular-nums}
@@ -250,7 +271,7 @@ button:focus-visible{outline:2px solid var(--honey);outline-offset:3px;border-ra
 </div></div>
 
 <div class="veil" id="vIntro" hidden><div class="card">
-  <span class="new">New on this level</span>
+  <span class="new" id="introKind">New on this level</span>
   <h2 id="introTitle"></h2>
   <div class="intro-art" id="introArt"></div>
   <p id="introText"></p>
@@ -265,7 +286,7 @@ button:focus-visible{outline:2px solid var(--honey);outline-offset:3px;border-ra
 
 <div class="veil" id="vTools" hidden><div class="card">
   <h2>Tools</h2>
-  <p>Honey: <span class="honeybal" id="honeyBal">0</span>. Earn it by clearing levels on target and in Games. Tap a tool to use it.</p>
+  <p>Honey: <span class="honeybal" id="honeyBal">0</span>. Earn it by clearing levels on target and in Games. Tap a tool to use it; the first time, a short demo shows how.</p>
   <div class="tlist" id="toolList"></div>
   <button class="btn" id="bToolsGames" type="button">Earn more honey</button>
   <button class="btn ghost" id="bToolsClose" type="button">Close</button>
@@ -745,6 +766,41 @@ function generate(n, noScramble, salt){
     return nodes;
   }
   const tf = (x,y,r,s=1) => 'translate('+x.toFixed(1)+'px,'+y.toFixed(1)+'px) rotate('+r+'deg) scale('+s+')';
+  /* Rolling: the tile flips over the hex edge that faces its way of travel, half a turn per cell, lifting a little
+     mid-flip like a real chip. Each straight run ends face up. offOf(node) maps a node to an animation offset. */
+  const R3 = (ax,ay,deg,z=0) => 'perspective(420px) translateZ('+z.toFixed(1)+'px) rotate3d('+ax.toFixed(3)+','+ay.toFixed(3)+',0,'+deg+'deg)';
+  function rollKF(nodes, offOf, step, tail){
+    const kf=[{transform:R3(1,0,0), offset:0}]; let last=null;
+    for (let i=1;i<nodes.length;i++){
+      const a=nodes[i-1], b=nodes[i]; if (a.s!=null || b.s!=null) continue;   // portal jumps don't roll
+      const dx=b.x-a.x, dy=b.y-a.y, len=Math.hypot(dx,dy); if (len<step*.3) continue;
+      // tipping axis: the leading edge, perpendicular to the run, in the tile's own (rotated) frame
+      const th=-a.rot*Math.PI/180, sx=-dy/len, sy=dx/len, ax=sx*Math.cos(th)-sy*Math.sin(th), ay=sx*Math.sin(th)+sy*Math.cos(th);
+      let H=Math.max(1, Math.round(len/step)); if (H%2) H++;              // even number of half turns: lands face up
+      const o0=Math.max(Math.min(1,offOf(a)), kf[kf.length-1].offset), o1=Math.max(o0, Math.min(1,offOf(b)));
+      for (let h=0; h<H; h++){
+        const f0=o0+(o1-o0)*h/H, fm=o0+(o1-o0)*(h+.5)/H;
+        kf.push({transform:R3(ax,ay,180*h,0), offset:f0});
+        kf.push({transform:R3(ax,ay,180*h+90,step*.32), offset:fm});
+      }
+      kf.push({transform:R3(ax,ay,180*H,0), offset:o1});
+      last=[ax,ay];
+    }
+    if (tail && last) tail(kf, last); else kf.push({transform:R3(1,0,0), offset:1});
+    if (kf[kf.length-1].offset<1) kf.push({transform:kf[kf.length-1].transform, offset:1});
+    return kf;
+  }
+  /* Give a moving tile a thin body: the face on top, a few darker layers for its side, and a plain back. */
+  function makeChip(t){
+    const inner=t.el.firstChild, face=inner.firstChild; if (!face) return inner;
+    const th=Math.max(4, size*.2), c=DIR_COLORS[t.d], chip=document.createElement('div');
+    chip.className='chip';
+    const layer=(fill,z,extra)=>'<svg viewBox="-43.3 -50 86.6 100" style="transform:translateZ('+z.toFixed(2)+'px)'+(extra||'')+'"><path d="'+FACE+'" fill="'+fill+'"/></svg>';
+    let h=layer(shade(c,-.3),-th/2,' rotateY(180deg)');
+    for (let i=1;i<=5;i++) h+=layer(shade(c,-.45+i*.03), -th/2+i*th/6);
+    chip.innerHTML=h; face.style.transform='translateZ('+(th/2).toFixed(2)+'px)'; chip.appendChild(face); inner.appendChild(chip);
+    return chip;
+  }
 
   function afterMove(){
     if (done) return;
@@ -772,7 +828,7 @@ function generate(n, noScramble, salt){
     const lastD=res.pts[res.pts.length-1][2], ux=Math.cos(ANG[lastD]*Math.PI/180), uy=Math.sin(ANG[lastD]*Math.PI/180);
     const step=SQ3*size;
     t.el.classList.add('moving');
-    inner.firstChild.animate([{transform:'scale(1)'},{transform:'scale(1.08)',offset:.25},{transform:'scale(1)'}],{duration:220,easing:'ease-out'});
+    if (res.end==='blocked' || res.end==='glass') inner.firstChild.animate([{transform:'scale(1)'},{transform:'scale(1.08)',offset:.25},{transform:'scale(1)'}],{duration:220,easing:'ease-out'});
     if (res.end!=='blocked'){
       // a clear run breaks every crumble tile it crossed; the hole underneath is open from now on
       res.touched.forEach(ck=>{ const f=feats.get(ck); if (f && f.t==='crumble'){ feats.set(ck,{t:'hole'}); const [cq,cr]=unkey(ck); const [gx,gy]=pxOf(cq,cr), [sx0,sy0]=pxOf(t.q,t.r);
@@ -786,12 +842,18 @@ function generate(n, noScramble, salt){
     if (res.end==='exit'){
       combo++; sfx.pop(combo);
       // slide to the board's edge, then tip over it and drop out of sight
-      const edge = Math.max(0, dist - step*.45), travel = 150 + edge/1.3, dur = travel + 340, fr = travel/dur, total = edge || 1;
-      const kf = nodes.filter(nd=>nd.dist<=edge).map(nd=>({transform:tf(nd.x,nd.y,nd.rot,nd.s), opacity:nd.o??1, filter:'brightness(1)', offset:nd.dist/total*fr}));
-      kf.push({transform:tf(end.x-ux*step*.45, end.y-uy*step*.45, end.rot), opacity:1, filter:'brightness(1)', offset:fr});
-      kf.push({transform:tf(end.x-ux*step*.1, end.y-uy*step*.1+step*.12, end.rot+10,.72), opacity:.85, filter:'brightness(.6)', offset:fr+(1-fr)*.45});
-      kf.push({transform:tf(end.x+ux*step*.05, end.y+uy*step*.05+step*.35, end.rot+18,.4), opacity:0, filter:'brightness(.3)', offset:1});
+      const edge = Math.max(0, dist - step*.45), travel = 170 + edge/1.15, fall = 620, dur = travel + fall, fr = travel/dur, total = edge || 1;
+      const ex=end.x-ux*step*.45, ey=end.y-uy*step*.45;
+      const kf = nodes.filter(nd=>nd.dist<=edge).map(nd=>({transform:tf(nd.x,nd.y,nd.rot,nd.s), opacity:nd.o??1, offset:nd.dist/total*fr}));
+      kf.push({transform:tf(ex, ey, end.rot), opacity:1, offset:fr});
+      // over the edge: carried a little further out, then gravity pulls it down and off the screen
+      const G = innerHeight*1.15, spin = (ux>=0?1:-1)*40;
+      for (let i=1;i<=8;i++){ const f=i/8; kf.push({transform:tf(ex+ux*step*.6*f, ey+uy*step*.6*f + G*f*f, end.rot+spin*f, 1-.22*f), opacity:i===8?0:1, offset:fr+(1-fr)*f}); }
       inner.animate(kf,{duration:dur, easing:'linear', fill:'forwards'}).onfinish = () => t.el.remove();
+      const edgeNodes = nodes.filter(nd=>nd.dist<=edge).concat([{x:ex,y:ey,rot:end.rot,dist:edge}]);
+      makeChip(t).animate(rollKF(edgeNodes, nd=>nd.dist/total*fr, step, (k,[ax,ay])=>{
+        k.push({transform:R3(ax,ay,0), offset:fr}); k.push({transform:R3(ax,ay,80), offset:fr+(1-fr)*.3}); k.push({transform:R3(ax,ay,110), offset:1}); }),
+        {duration:dur, easing:'linear', fill:'forwards'});
       tone(540,240,.24,'sine',.07,travel/1000*.9);
       turnSounds(edge||1, travel);
       ck_breaks.forEach(b=>breakCrumble(b.ck, Math.min(1,b.at/total)*travel+40));
@@ -813,6 +875,7 @@ function generate(n, noScramble, salt){
         sfx.pit(travel/1000*.9);
       }
       inner.animate(kf,{duration:dur, easing:'cubic-bezier(.4,0,.6,1)', fill:'forwards'}).onfinish = () => t.el.remove();
+      makeChip(t).animate(rollKF(nodes, nd=>dist? nd.dist/dist*fr : 0, step), {duration:dur, easing:'cubic-bezier(.4,0,.6,1)', fill:'forwards'});
       turnSounds(dist,travel,null);
       ck_breaks.forEach(b=>breakCrumble(b.ck, (dist? b.at/dist : 0)*travel+40));
     } else if (res.end==='dock'){
@@ -820,6 +883,7 @@ function generate(n, noScramble, salt){
       const dur = 200 + dist/1.4;
       const kf = nodes.map(nd=>({transform:tf(nd.x,nd.y,nd.rot,nd.s), opacity:nd.o??1, offset:dist? nd.dist/dist : 0}));
       const a = inner.animate(kf,{duration:dur, easing:'cubic-bezier('+EASE_STOP.join(',')+')', fill:'forwards'});
+      const ra = makeChip(t).animate(rollKF(nodes, nd=>dist? nd.dist/dist : 0, step), {duration:dur, easing:'cubic-bezier('+EASE_STOP.join(',')+')'});
       sfx.dock(dur/1000*.85); turnSounds(dist,dur,EASE_STOP);
       ck_breaks.forEach(b=>breakCrumble(b.ck, timeAt(EASE_STOP, dist? b.at/dist : 0)*dur+40));
       a.onfinish = () => { a.cancel(); placeEl(t.el,dq,dr); inner.innerHTML=tileSVG(t.d,t.letter); t.el.classList.remove('moving');
@@ -1002,7 +1066,7 @@ function generate(n, noScramble, salt){
   $('bRetry').onclick = ()=>{ hide('vFail'); load(L.n, true, mode.spec); };
   $('bStuck').onclick = ()=>{ hide('vStuck'); load(L.n, true, mode.spec); };
   $('bWords').onclick = ()=>{ hide('vWin'); $('bWords').hidden=true; trayRound(()=>show('vWin'), tray.join('')); tray=[]; };
-  $('bIntro').onclick = ()=>hide('vIntro');
+  $('bIntro').onclick = ()=>{ hide('vIntro'); $('introKind').textContent='New on this level'; const t=introThen; introThen=null; if (t) t(); };
   $('bLevels').onclick = ()=>{
     const top=Math.max(save.max, L.n);
     let h=''; for(let i=1;i<=top;i++){ const s=save.stars[i]||0; h+='<button type="button" class="lv'+(i===L.n?' cur':'')+'" data-l="'+i+'">'+i+'<small>'+'★'.repeat(s)+'</small></button>'; }
@@ -1031,14 +1095,16 @@ function generate(n, noScramble, salt){
     bridge:{name:'Bridge', what:'One tile hops over the first tile in its way.', arm:'Bridge ready: tap the tile that should hop.'},
     heart:{name:'Extra heart', what:'Add a heart to this level, up to five.'},
     peek:{name:'Peek', what:'Number the next three safe moves.'},
+    drill:{name:'Drill', what:'Bore an empty board space into a hole.', arm:'Drill ready: tap an empty board space.'},
   };
-  const PRICE = {heart:6, nudge:10, bridge:14, hammer:18, peek:25};
+  const PRICE = {heart:6, nudge:10, bridge:14, hammer:18, drill:20, peek:25};
   const TOOL_ICON = {
     hammer:'<path d="M14 4l6 6-3 3-6-6z"/><path d="M12.5 8.5L4 17l3 3 8.5-8.5"/>',
     nudge:'<path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4v5h-5"/>',
     bridge:'<path d="M3 17c3-8 15-8 18 0"/><path d="M3 17h18M7 17v-3M12 17v-5M17 17v-3"/>',
     heart:'<path d="M12 20s-7-4.4-9-8.7C1.8 8.2 3.8 5 7 5c2 0 3.4 1 4.2 2.4h1.6C13.6 6 15 5 17 5c3.2 0 5.2 3.2 4 6.3C19 15.6 12 20 12 20z"/>',
     peek:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+    drill:'<path d="M4 9h10l3 3-3 3H4z"/><path d="M17 12h4M19 10l2 2-2 2"/><path d="M7 9v6M10 9v6"/>',
   };
   if (!save.tools) save.tools = {hammer:1, nudge:1, bridge:1, heart:1, peek:1};
   // move to the honey economy once: trim the old free stockpile to two of each
@@ -1066,7 +1132,7 @@ function generate(n, noScramble, salt){
       barUI();
     }
   }, 1000);
-  const BUNDLE_W = {heart:5, nudge:4, bridge:3, hammer:2, peek:1};
+  const BUNDLE_W = {heart:5, nudge:4, bridge:3, hammer:2, drill:2, peek:1};
   function barAdd(n, then){
     save.bar.pts += n; persist(); barUI();
     $('pbar').classList.remove('pop'); void $('pbar').offsetWidth; $('pbar').classList.add('pop');
@@ -1089,9 +1155,39 @@ function generate(n, noScramble, salt){
     else b.hidden=true;
   }
   $('armed').onclick = ()=>setArmed(null);
+  /* a short looping demo the first time each tool is used */
+  const mt = (x,y,d,cls,extra) => '<g transform="translate('+x+' '+y+')"><g class="d '+(cls||'')+'"><path d="'+FACE+'" transform="translate(0 5)" fill="'+shade(DIR_COLORS[d],-.42)+'"/><path d="'+FACE+'" fill="'+DIR_COLORS[d]+'"/><g transform="rotate('+ANG[d]+')" fill="none" stroke="rgba(18,28,34,.8)" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">'+ARROW+'</g>'+(extra||'')+'</g></g>';
+  const sock = (x,y) => '<path transform="translate('+x+' '+y+')" d="'+FACE+'" fill="rgba(214,238,236,.06)" stroke="rgba(214,238,236,.12)" stroke-width="2"/>';
+  const tapc = (x,y) => '<g transform="translate('+x+' '+y+')"><circle class="d tapc" r="22" fill="none" stroke="#fff" stroke-width="4"/></g>';
+  const DEMO = {
+    hammer:{text:'Tap Hammer, then tap a stone. The stone shatters and its lane opens. Tap Cancel on the banner if you change your mind.',
+      art:()=>sock(-80,0)+sock(80,0)+mt(-80,0,0)+'<g transform="translate(0 0)"><g class="d st">'+strip(fixedSVG('stone')).replace(/^<svg[^>]*>/,'')+'</g></g>'+
+        [[-30,-20],[28,-24],[-26,26],[30,22],[0,-34]].map(([dx,dy])=>'<g transform="translate(0 0)"><path class="d sh" style="--dx:'+dx+'px;--dy:'+dy+'px" d="M-5 -5L6 -3L2 6Z" fill="#5c7a82"/></g>').join('')+
+        '<g transform="translate(14 -26)"><g class="d hm"><rect x="-4" y="-4" width="8" height="44" rx="3" fill="#c79a5b" stroke="#2b1a00" stroke-width="2"/><rect x="-22" y="-20" width="44" height="18" rx="4" fill="#a9bcc0" stroke="#2b1a00" stroke-width="2"/></g></g>'},
+    nudge:{text:'Tap Nudge, then tap a tile. Its arrow turns one notch clockwise, so it slides a new way.',
+      art:()=>sock(-80,0)+sock(80,0)+'<g transform="translate(0 0)"><g class="d nd">'+mt(0,0,0)+'</g></g>'+tapc(0,0)},
+    bridge:{text:'Tap Bridge, then tap a tile whose lane is blocked by one other tile. It hops over that tile and keeps sliding.',
+      art:()=>sock(-100,0)+sock(-30,0)+sock(40,0)+mt(-30,0,3)+'<g transform="translate(-100 0)"><g class="d hop">'+mt(0,0,0)+'</g></g>'+tapc(-100,0)},
+    heart:{text:'Tap Extra heart to add a heart to the current level, up to five. Blocked slides cost hearts.',
+      art:()=>[-75,-25,25].map(x=>'<g transform="translate('+x+' 0) scale(1.8) translate(-12 -12)" fill="#ff7a8a"><path d="'+HEART_D+'"/></g>').join('')+'<g transform="translate(75 0)"><g class="d ht"><g transform="scale(1.8) translate(-12 -12)" fill="#ff7a8a"><path d="'+HEART_D+'"/></g></g></g>'},
+    drill:{text:'Tap Drill, then tap an empty space on the board. It becomes a hole, and any tile that slides over it drops out.',
+      art:()=>mt(-90,0,0)+sock(-20,0)+'<g transform="translate(-20 0)"><g class="d pk" style="animation-delay:.3s">'+FEAT_SVG.hole()+'</g></g>'+sock(50,0)+mt(50,0,3)+tapc(-20,0)},
+    peek:{text:'Tap Peek and the next safe moves get numbers. Tap tile 1 first, then 2, then 3.',
+      art:()=>mt(-80,0,1)+mt(0,0,0)+mt(80,0,5)+[[0,'1'],[-80,'2'],[80,'3']].map(([x,n],i)=>'<g transform="translate('+x+' -30)"><g class="d pk" style="animation-delay:'+(i*.18)+'s"><circle r="15" fill="#f6b84b" stroke="#2b1a00" stroke-width="2"/><text y="6" text-anchor="middle" font-size="17" font-weight="800" fill="#2b1a00" font-family="system-ui,sans-serif">'+n+'</text></g></g>').join('')},
+  };
+  const HEART_D='M12 20s-7-4.4-9-8.7C1.8 8.2 3.8 5 7 5c2 0 3.4 1 4.2 2.4h1.6C13.6 6 15 5 17 5c3.2 0 5.2 3.2 4 6.3C19 15.6 12 20 12 20z';
+  let introThen=null;
+  function showDemo(id, then){
+    $('introKind').textContent='How to use it';
+    $('introTitle').textContent=TOOLS[id].name; $('introText').textContent=DEMO[id].text;
+    $('introArt').innerHTML='<svg class="demo" viewBox="-135 -60 270 120">'+DEMO[id].art()+'</svg>';
+    introThen=then; show('vIntro');
+  }
   function useTool(id){
     hide('vTools');
     if ((save.tools[id]||0)<=0 || done) return;
+    save.toolSeen=save.toolSeen||{};
+    if (!save.toolSeen[id]){ save.toolSeen[id]=1; persist(); return showDemo(id, ()=>useTool(id)); }
     if (id==='heart'){
       if (save.relaxed || mode.kind==='chal'){ toast('Hearts are off in this mode.'); return; }
       if (hearts>=5){ toast('You already have five hearts.'); return; }
@@ -1113,6 +1209,13 @@ function generate(n, noScramble, salt){
       f.el.firstChild.animate([{transform:'scale(1) rotate(0)',opacity:1},{transform:'scale(1.15) rotate(-6deg)',opacity:.8,offset:.3},{transform:'scale(.6)',opacity:0}],{duration:280,fill:'forwards'}).onfinish=()=>f.el.remove();
       tone(120,50,.25,'sawtooth',.12); tone(800,200,.1,'square',.04,.02);
       afterMove(); return true;
+    }
+    if (armed==='drill'){
+      const f=feats.get(k), onBoard=L.R.has(k);
+      if (!onBoard || tiles.has(k) || fixed.has(k) || (f && (f.t==='pit'||f.t==='hole'||f.t==='portal'))){ toast(tiles.has(k)||fixed.has(k) ? 'Drill an empty space, not a tile or stone.' : 'Tap an empty board space to drill.'); return true; }
+      spend('drill'); feats.set(k,{t:'hole'}); if (crumbs.has(k)) breakCrumble(k,0);
+      const [bx,by]=pxOf(q,r); shards(bx,by,'#6c8a90',10,'fall',0); tone(180,90,.3,'sawtooth',.06); tone(900,500,.12,'square',.03,.05);
+      layout(); afterMove(); return true;
     }
     const t=tiles.get(k);
     if (!t){ toast('Tap a tile.'); return true; }
@@ -1170,14 +1273,16 @@ function generate(n, noScramble, salt){
   function toolsUI(){
     const hb=save.honey||0;
     $('honeyBal').textContent = hb;
-    $('toolList').innerHTML = Object.keys(TOOLS).map(id=>'<div class="trow'+((save.tools[id]||0)?'':' off')+'" data-t="'+id+'" role="button">'+toolSvg(id)+'<span><b>'+TOOLS[id].name+'</b><small>'+TOOLS[id].what+'</small></span><em>'+(save.tools[id]||0)+'</em><button type="button" class="buy" data-buy="'+id+'"'+(hb>=PRICE[id]?'':' disabled')+'>Buy '+PRICE[id]+'</button></div>').join('');
+    $('toolList').innerHTML = Object.keys(TOOLS).map(id=>'<div class="trow'+((save.tools[id]||0)?'':' off')+'"><button type="button" class="use" data-t="'+id+'">'+toolSvg(id)+'<span><b>'+TOOLS[id].name+'</b><small>'+TOOLS[id].what+'</small></span><em>'+(save.tools[id]||0)+'</em></button><button type="button" class="buy" data-buy="'+id+'"'+(hb>=PRICE[id]?'':' disabled')+'>Buy '+PRICE[id]+'</button></div>').join('');
     $('toolCount').textContent = Object.values(save.tools).reduce((a,b)=>a+b,0);
   }
   $('bTools').onclick = ()=>{ if (armed){ setArmed(null); return; } toolsUI(); show('vTools'); };
   $('toolList').onclick = e=>{
     const buy=e.target.closest('[data-buy]');
     if (buy){ const id=buy.dataset.buy; if ((save.honey||0)<PRICE[id]) return; save.honey-=PRICE[id]; save.tools[id]=(save.tools[id]||0)+1; persist(); sfx.pop(6); toolsUI(); return; }
-    const b=e.target.closest('[data-t]'); if (b && (save.tools[b.dataset.t]||0)) useTool(b.dataset.t); };
+    const b=e.target.closest('[data-t]'); if (!b) return;
+    if (!(save.tools[b.dataset.t]||0)){ toast('You have no '+TOOLS[b.dataset.t].name+' left. Buy one with honey.'); return; }
+    useTool(b.dataset.t); };
   $('bToolsClose').onclick = ()=>hide('vTools');
   $('bToolsGames').onclick = ()=>{ hide('vTools'); openGames(); };
 
