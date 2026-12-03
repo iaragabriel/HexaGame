@@ -119,6 +119,17 @@ button:focus-visible{outline:2px solid var(--honey);outline-offset:3px;border-ra
 .f-dock .cell{fill:rgba(246,184,75,.08);stroke:rgba(246,184,75,.35);stroke-width:2}
 .f-dock .brk{fill:none;stroke:#f6b84b;stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
 .f-dock .dot{fill:#f6b84b;opacity:.7}
+.pbar{position:absolute;top:2px;left:0;right:0;height:22px;border-radius:11px;background:rgba(255,255,255,.06);border:1px solid var(--line);overflow:hidden;z-index:2}
+.pbar i{position:absolute;left:0;top:0;bottom:0;width:0;background:linear-gradient(90deg,#f6b84b,#ffd98c);opacity:.5;transition:width .6s ease-out}
+.pbar span{position:relative;display:block;text-align:center;font-size:12px;font-weight:800;line-height:20px;font-variant-numeric:tabular-nums}
+.pbar.pop{animation:pop .5s}
+@keyframes pop{40%{transform:scale(1.04)}}
+.f-portal .cell{fill:#06121a;stroke:rgba(255,255,255,.1);stroke-width:2}
+.f-portal .swirl{fill:none;stroke-width:5;stroke-linecap:round}
+.f-portal text{font:800 20px system-ui,sans-serif;text-anchor:middle}
+.f-gate .g{stroke-width:4;stroke-linejoin:round}
+.f-gate .chev{fill:none;stroke-width:6;stroke-linecap:round;stroke-linejoin:round}
+.route.jump{stroke-dasharray:1 5;opacity:.45}
 .route{fill:none;stroke:#fff;stroke-width:3;stroke-dasharray:2 7;stroke-linecap:round;stroke-linejoin:round;opacity:.9}
 .route-end{fill:none;stroke-width:3}
 .route-end.out{stroke:#8fd77f}.route-end.pit{stroke:#ff6f6f}.route-end.dock{stroke:#f6b84b}.route-end.glass{stroke:#bdeef7}.route-end.blocked{stroke:#ff6f6f}
@@ -204,6 +215,7 @@ button:focus-visible{outline:2px solid var(--honey);outline-offset:3px;border-ra
     <div class="hearts" id="hearts" aria-live="polite"></div>
   </header>
   <main class="stage" id="stage">
+    <div class="pbar" id="pbar"><i id="pfill"></i><span id="ptext"></span></div>
     <div class="board" id="board">
       <svg class="sockets" id="sockets"></svg>
       <div class="tiles" id="tiles"></div>
@@ -311,7 +323,9 @@ const DIR_COLORS = ['#f6b84b','#8fd77f','#5fc6e8','#b39af2','#f28cb8','#f2875a']
 const key = (q,r) => q + ',' + r;
 const unkey = k => k.split(',').map(Number);
 const hexDist = (q,r) => (Math.abs(q) + Math.abs(r) + Math.abs(q+r)) / 2;
-const MECH = {stones:8, arrows:10, pits:14, holes:16, crumble:18, docks:22, rotators:26};
+const MECH = {stones:8, arrows:10, pits:14, holes:16, crumble:18, docks:22, rotators:26, portals:30};
+// gate levels: harder special boards with colored exit gates on the rim, worth double rewards
+const isGateLevel = n => n>=34 && n%10===4;
 function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 function shuffle(a,rng){for(let i=a.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 /* Follow a sliding tile.
@@ -323,7 +337,10 @@ function trace(q,r,d,R,cellAt,featAt,dockAsFloor){
   const endAt = (e,extra) => Object.assign({end:e, pts, cells, touched}, extra||{});
   for (let i=0;i<400;i++){
     const nx=x+DIRS[d][0], ny=y+DIRS[d][1];
-    if (typeof R==='number' ? hexDist(nx,ny)>R : !R.has(key(nx,ny))){ pts.push([nx,ny,d]); return endAt('exit'); }   // R: radius, or the set of board cells (off-board cells are drops)
+    if (typeof R==='number' ? hexDist(nx,ny)>R : !R.has(key(nx,ny))){
+      const g=featAt(nx,ny);   // a colored gate only lets out a tile of its own color (= heading)
+      if (g && g.t==='gate' && g.c!==d){ const l=pts[pts.length-1]; if (pts.length===1 || l[0]!==x || l[1]!==y) pts.push([x,y,d]); return endAt('blocked', {at:[nx,ny], gate:true}); }
+      pts.push([nx,ny,d]); return endAt('exit'); }   // R: radius, or the set of board cells (off-board cells are drops)
     const c=cellAt(nx,ny);
     if (c===1 || c===3){ const l=pts[pts.length-1]; if (pts.length===1 || l[0]!==x || l[1]!==y) pts.push([x,y,d]); return endAt(c===3?'glass':'blocked', {at:[nx,ny]}); }
     x=nx; y=ny; cells++;
@@ -333,6 +350,7 @@ function trace(q,r,d,R,cellAt,featAt,dockAsFloor){
       if (f.t==='pit' || f.t==='hole'){ pts.push([x,y,d]); return endAt('pit', {at:[x,y], fall:f.t}); }
       if (f.t==='dock' && !dockAsFloor){ pts.push([x,y,d]); return endAt('dock', {at:[x,y]}); }
       if (f.t==='arrow' && f.d!==d){ d=f.d; pts.push([x,y,d]); }
+      if (f.t==='portal'){ pts.push([x,y,d,1]); x=f.to[0]; y=f.to[1]; touched.push(key(x,y)); pts.push([x,y,d,2]); }   // jump to the partner, same heading
     }
     const sk=x+','+y+','+d; if (seen.has(sk)) return endAt('blocked', {at:null}); seen.add(sk);
   }
@@ -351,6 +369,8 @@ function params(n){
     crumble: f(MECH.crumble, 3, 10),
     docks: f(MECH.docks, 2, 16),
     rotators: f(MECH.rotators, 2, 20),
+    portals: f(MECH.portals, 2, 30),
+    gates: isGateLevel(n),
   };
 }
 /* Greedy solver. Every move it makes only removes a tile or turns a crumble tile into a hole (a new way out),
@@ -416,6 +436,15 @@ function generate(n, noScramble, salt){
     // crumble tiles sit in front of stones when possible, so a tile aimed at the stone can drop out once the crust breaks
     pool.sort((a,b)=>nextToStone(b)-nextToStone(a));
     take(p.crumble).forEach(k=>feats.set(k,{t:'crumble'}));
+    // portals come in pairs, placed apart from each other
+    const ports = take(p.portals*2);
+    for (let i=0;i+1<ports.length;i+=2){ const a=unkey(ports[i]), b=unkey(ports[i+1]); feats.set(ports[i],{t:'portal',to:b,id:i/2}); feats.set(ports[i+1],{t:'portal',to:a,id:i/2}); }
+    if (p.gates){
+      // off-board cells next to the board, with the headings that can reach them
+      const rim = new Map();
+      for (const k of shape){ const [q,r]=unkey(k); DIRS.forEach(([a,b],d)=>{ const nk=key(q+a,r+b); if (!shape.has(nk)){ if (!rim.has(nk)) rim.set(nk,[]); rim.get(nk).push(d); } }); }
+      for (const [nk,ds] of rim) if (rng()<.55) feats.set(nk,{t:'gate', c:ds[Math.floor(rng()*ds.length)]});
+    }
     const reserved = new Set([...stones, ...rotators, ...feats.keys()]);
     const cells = [...shape].filter(k=>!reserved.has(k)).map(unkey);
     const solidBase = new Set([...stones, ...rotators]);
@@ -442,9 +471,10 @@ function generate(n, noScramble, salt){
       const B = {R:shape, tiles, stones:stones.map(unkey), rotators:rotators.map(unkey), feats:[...feats].map(([k,f])=>[...unkey(k),f])};
       const s = solve(B);
       if (!s.ok) continue;
-      const featUsed = [...feats.keys()].filter(k=>s.used.has(k)).length;
+      const fkeys = [...feats].filter(([k,f])=>f.t!=='gate').map(([k])=>k);
+      const featUsed = fkeys.filter(k=>s.used.has(k)).length;
       const rotUse = rotators.reduce((acc,k)=>{const [q,r]=unkey(k); return acc + DIRS.filter(([x,y])=>tiles.some(t=>t.q===q+x&&t.r===r+y)).length;},0);
-      const allUsed = featUsed === feats.size;
+      const allUsed = featUsed === fkeys.length;
       const score = tiles.length + 4*featUsed + rotUse + (allUsed?30:0) + (layout>=8?-50:0);
       if (!best || score>best.score) best = {...B, score, allUsed, taps:s.moves};
     }
@@ -469,7 +499,7 @@ function generate(n, noScramble, salt){
   // each rotator gets the turns the solution needs, plus a spare or two on easier levels
   const slack = n<40 ? 2 : n<80 ? 1 : 0;
   const rotators = best.rotators.map(([q,r],i)=>[q,r,(noScramble?0:(rotTurns[i]||0))+slack]);
-  return {R, shape:[...shape].map(unkey), stones:best.stones, rotators, feats:best.feats, tiles:best.tiles, par:best.taps+rotTaps};
+  return {R, shape:[...shape].map(unkey), stones:best.stones, rotators, feats:best.feats, tiles:best.tiles, par:best.taps+rotTaps, gates:!!P.gates};
 }
 /* ===== END GENERATOR ===== */
 
@@ -499,11 +529,14 @@ function generate(n, noScramble, salt){
     return 'rgb('+r+','+g+','+b+')'; }
 
   /* floor markings (drawn in the board layer) */
+  const PORTAL_COLORS = ['#c9a2ff','#6fe3d0','#ffd36b'];
   const FEAT_SVG = {
     arrow: d => '<g class="f-arrow"><path class="cell" d="'+FACE+'"/><g transform="rotate('+ANG[d]+')"><path class="chev" d="M-20 -13L-7 0L-20 13M-2 -13L11 0L-2 13"/></g></g>',
     pit: () => '<g class="f-pit"><path class="cell" d="'+FACE+'"/><path class="ring" d="'+INNER+'"/><path class="core" d="'+CORE+'"/><g class="teeth">'+[0,60,120,180,240,300].map(a=>'<path transform="rotate('+a+')" d="M0 -33L5 -25L-5 -25Z"/>').join('')+'</g></g>',
     hole: () => '<g class="f-hole"><path class="cell" d="'+FACE+'"/><path class="lip" d="'+INNER+'"/><ellipse class="shade" cx="0" cy="-10" rx="26" ry="16"/></g>',
     crumble: () => FEAT_SVG.hole(),
+    portal: (d,f) => { const c=PORTAL_COLORS[(f&&f.id||0)%PORTAL_COLORS.length]; return '<g class="f-portal"><path class="cell" d="'+FACE+'"/><circle r="29" style="fill:'+c+';fill-opacity:.18;stroke:none"/><path class="swirl" style="stroke:'+c+';fill:none" d="M0 -27A27 27 0 0 1 27 0M0 27A27 27 0 0 1 -27 0"/><path class="swirl" style="stroke:'+c+';stroke-opacity:.7;fill:none" d="M14 -8A16 16 0 0 1 -8 14M-14 8A16 16 0 0 1 8 -14"/><circle r="6" style="fill:'+c+';stroke:none"/></g>'; },
+    gate: c => '<g class="f-gate"><path class="g" d="'+INNER+'" style="fill:'+DIR_COLORS[c]+';fill-opacity:.22;stroke:'+DIR_COLORS[c]+'"/><g transform="rotate('+ANG[c]+')"><path class="chev" style="stroke:'+DIR_COLORS[c]+';fill:none" d="M-12 -14L2 0L-12 14"/></g></g>',
     dock: () => '<g class="f-dock"><path class="cell" d="'+FACE+'"/><path class="brk" d="M-30 -24L-30 -32L-20 -38M20 -38L30 -32L30 -24M30 24L30 32L20 38M-20 38L-30 32L-30 24"/><circle r="5" class="dot"/></g>',
   };
 
@@ -582,16 +615,18 @@ function generate(n, noScramble, salt){
   function layout(){
     const stage=$('stage'), board=$('board');
     const tipH = (L.tipShown ? 48 : 0) + (mode.letters ? 40 : 0);
-    const W=stage.clientWidth, H=stage.clientHeight - tipH;
+    const W=stage.clientWidth, H=stage.clientHeight - tipH - 30;
     let minX=1e9,maxX=-1e9,minY=1e9,maxY=-1e9;
-    for (const [q,r] of L.shape){ const x=SQ3*(q+r/2), y=1.5*r; minX=Math.min(minX,x);maxX=Math.max(maxX,x);minY=Math.min(minY,y);maxY=Math.max(maxY,y); }
+    const cellsForBounds = L.shape.concat([...feats].filter(([k,f])=>f.t==='gate').map(([k])=>unkey(k)));
+    for (const [q,r] of cellsForBounds){ const x=SQ3*(q+r/2), y=1.5*r; minX=Math.min(minX,x);maxX=Math.max(maxX,x);minY=Math.min(minY,y);maxY=Math.max(maxY,y); }
     const wu=maxX-minX+SQ3, hu=maxY-minY+2.1;
     size = Math.min((W-4)/wu, (H-8)/hu, 46);
-    board.style.width=wu*size+'px'; board.style.height=hu*size+'px'; board.style.marginBottom=tipH+'px';
+    board.style.width=wu*size+'px'; board.style.height=hu*size+'px'; board.style.marginBottom=tipH+'px'; board.style.marginTop='30px';
     cx = (-minX + SQ3/2)*size; cy = (-minY + 1)*size;
     const sc=(size/50).toFixed(4);
     $('sockets').innerHTML = L.shape.map(([q,r])=>{ const [x,y]=pxOf(q,r); const f=feats.get(key(q,r));
-      return '<g transform="translate('+x.toFixed(1)+' '+y.toFixed(1)+') scale('+sc+')">'+(f ? FEAT_SVG[f.t](f.d) : '<path d="'+FACE+'"/>')+'</g>'; }).join('') + '<g id="preview"></g>';
+      return '<g transform="translate('+x.toFixed(1)+' '+y.toFixed(1)+') scale('+sc+')">'+(f ? FEAT_SVG[f.t](f.d,f) : '<path d="'+FACE+'"/>')+'</g>'; }).join('') +
+      [...feats].filter(([k,f])=>f.t==='gate').map(([k,f])=>{ const [x,y]=pxOf(...unkey(k)); return '<g transform="translate('+x.toFixed(1)+' '+y.toFixed(1)+') scale('+sc+')">'+FEAT_SVG.gate(f.c)+'</g>'; }).join('') + '<g id="preview"></g>';
     tiles.forEach(t=>placeEl(t.el,t.q,t.r));
     fixed.forEach(f=>placeEl(f.el,f.q,f.r));
     crumbs.forEach(c=>placeEl(c.el,c.q,c.r));
@@ -606,11 +641,14 @@ function generate(n, noScramble, salt){
     holes:{title:'Holes', text:'A tile that slides over a hole drops through it and is cleared. Holes are exits in the middle of the board.', art:()=>ART(FEAT_SVG.hole())},
     crumble:{title:'Crumble tiles', text:'A crumble tile is a thin crust over a hole. Tiles can slide across it, but it only breaks when the sliding tile has a clear run all the way out. Then the hole opens for every tile after it. A blocked slide leaves it whole and costs a heart.', art:()=>ART(strip(crumbleSVG()))},
     docks:{title:'Docks', text:'A tile that slides into a dock stops there and waits, which frees its old spot. Tap it again to send it on its way.', art:()=>ART(FEAT_SVG.dock())},
+    portals:{title:'Portals', text:'A tile that slides into a portal comes out of the portal with the same color and keeps going the same way. Press and hold a tile to see where it jumps.', art:()=>ART(FEAT_SVG.portal(0,{id:0}))},
+    gates:{title:'Gate level', text:'Colored gates sit around the edge. A gate only lets out a tile of its own color; any other tile bounces back and costs a heart. Plain edges still let everything out. Gate levels pay double honey and prize points.', art:()=>ART(FEAT_SVG.gate(0))},
     rotators:{title:'Rotators', text:'Tap a rotator to turn every tile touching it one notch clockwise. The number in the middle is how many turns it has left, so spend them carefully.', art:()=>ART(strip(fixedSVG('rot',3)))},
   };
   function maybeIntro(n){
-    for (const m of Object.keys(MECH)){
-      if (n===MECH[m] && !save.seen[m]){
+    const has = {portals:[...feats.values()].some(f=>f.t==='portal'), gates:[...feats.values()].some(f=>f.t==='gate')};
+    for (const m of Object.keys(MECH).concat(['gates'])){
+      if ((m in has ? has[m] : n===MECH[m]) && !save.seen[m]){
         const I=INTROS[m]; $('introTitle').textContent=I.title; $('introText').textContent=I.text; $('introArt').innerHTML=I.art();
         save.seen[m]=1; persist(); show('vIntro'); return;
       }
@@ -622,7 +660,7 @@ function generate(n, noScramble, salt){
   function makeTile(t){ const el=document.createElement('div'); el.className='tile'; el.innerHTML='<div class="in">'+tileSVG(t.d)+'</div>'; $('tiles').appendChild(el); return el; }
   function load(n, animateIn=true, spec){
     spec = spec || {kind:'level'};
-    mode = {kind:spec.kind, spec, moves:0, par:0, limit:0, letters:false};
+    mode = {kind:spec.kind, spec, moves:0, par:0, limit:0, letters:false, active:0};
     done=false; hearts=3; misses=0; combo=0; tray=[]; if (typeof setArmed==='function') setArmed(null);
     ['vWin','vFail','vStuck','vReward','vWord'].forEach(id=>hide(id));
     if (spec.kind==='level'){ save.level=n; persist(); }
@@ -638,7 +676,8 @@ function generate(n, noScramble, salt){
     g.rotators.forEach(([q,r,n])=>{ const f=fixed.get(key(q,r)); f.turns=n; f.el.firstChild.innerHTML=fixedSVG('rot',n); });
     crumbs = new Map();
     g.feats.filter(f=>f[2].t==='crumble').forEach(([q,r])=>{ const el=document.createElement('div'); el.className='tile crumb'; el.innerHTML='<div class="in">'+crumbleSVG()+'</div>'; $('tiles').prepend(el); crumbs.set(key(q,r),{q,r,el}); });
-    $('lvl').textContent = spec.kind==='level' ? 'Level '+n : spec.title;
+    mode.gates = !!g.gates;
+    $('lvl').textContent = (spec.kind==='level' ? 'Level '+n : spec.title) + (g.gates ? ' \u00b7 Gates' : '');
     if (spec.kind==='level' && isLetterLevel(n)){ mode.letters=true; assignLetters(n); }
     trayUI(false); if (typeof toolsUI==='function') toolsUI();
     const tip=$('tip');
@@ -694,11 +733,14 @@ function generate(n, noScramble, salt){
   /* pixel path for a trace, with the arrow turning at each redirect */
   function pathNodes(res, sq, sr){
     const [sx,sy]=pxOf(sq,sr); const nodes=[]; let rot=0, prevD=res.pts[0][2], dist=0, lx=0, ly=0;
+    const TP=size*1.2;   // a portal jump takes about as long as sliding one cell
     res.pts.forEach((p,i)=>{
       const [x,y]=pxOf(p[0],p[1]); const ox=x-sx, oy=y-sy;
+      if (p[3]===2){ dist+=TP/2; nodes.push({x:ox,y:oy,rot,dist,s:.15,o:0}); dist+=TP/2; nodes.push({x:ox,y:oy,rot,dist,s:1,o:1}); lx=ox; ly=oy; return; }
       if (i>0) dist+=Math.hypot(ox-lx,oy-ly);
       if (p[2]!==prevD){ let dl=ANG[p[2]]-ANG[prevD]; dl=((dl+540)%360)-180; if (dl===-180) dl=180; rot+=dl; }
-      prevD=p[2]; nodes.push({x:ox,y:oy,rot,dist,turn:i>0&&i<res.pts.length-1}); lx=ox; ly=oy;
+      prevD=p[2]; nodes.push({x:ox,y:oy,rot,dist,turn:i>0&&i<res.pts.length-1&&!p[3]}); lx=ox; ly=oy;
+      if (p[3]===1){ dist+=TP/2; nodes.push({x:ox,y:oy,rot,dist,s:.15,o:0}); }
     });
     return nodes;
   }
@@ -745,7 +787,7 @@ function generate(n, noScramble, salt){
       combo++; sfx.pop(combo);
       // slide to the board's edge, then tip over it and drop out of sight
       const edge = Math.max(0, dist - step*.45), travel = 150 + edge/1.3, dur = travel + 340, fr = travel/dur, total = edge || 1;
-      const kf = nodes.filter(nd=>nd.dist<=edge).map(nd=>({transform:tf(nd.x,nd.y,nd.rot), opacity:1, filter:'brightness(1)', offset:nd.dist/total*fr}));
+      const kf = nodes.filter(nd=>nd.dist<=edge).map(nd=>({transform:tf(nd.x,nd.y,nd.rot,nd.s), opacity:nd.o??1, filter:'brightness(1)', offset:nd.dist/total*fr}));
       kf.push({transform:tf(end.x-ux*step*.45, end.y-uy*step*.45, end.rot), opacity:1, filter:'brightness(1)', offset:fr});
       kf.push({transform:tf(end.x-ux*step*.1, end.y-uy*step*.1+step*.12, end.rot+10,.72), opacity:.85, filter:'brightness(.6)', offset:fr+(1-fr)*.45});
       kf.push({transform:tf(end.x+ux*step*.05, end.y+uy*step*.05+step*.35, end.rot+18,.4), opacity:0, filter:'brightness(.3)', offset:1});
@@ -756,7 +798,7 @@ function generate(n, noScramble, salt){
     } else if (res.end==='pit'){
       combo++; sfx.pop(combo);
       const travel = 160 + dist/1.3, dur = travel + 320, fr = travel/dur;
-      const kf = nodes.map(nd=>({transform:tf(nd.x,nd.y,nd.rot), opacity:1, offset:dist? nd.dist/dist*fr : 0}));
+      const kf = nodes.map(nd=>({transform:tf(nd.x,nd.y,nd.rot,nd.s), opacity:nd.o??1, offset:dist? nd.dist/dist*fr : 0}));
       if (res.fall==='hole'){
         kf.push({transform:tf(end.x,end.y,end.rot+25,.32), opacity:.9, filter:'brightness(.15)', offset:.97});
         kf.push({transform:tf(end.x,end.y,end.rot+28,.28), opacity:0, filter:'brightness(.1)', offset:1});
@@ -776,7 +818,7 @@ function generate(n, noScramble, salt){
     } else if (res.end==='dock'){
       const [dq,dr]=res.at; t.q=dq; t.r=dr; t.d=lastD; tiles.set(key(dq,dr), t);
       const dur = 200 + dist/1.4;
-      const kf = nodes.map(nd=>({transform:tf(nd.x,nd.y,nd.rot), offset:dist? nd.dist/dist : 0}));
+      const kf = nodes.map(nd=>({transform:tf(nd.x,nd.y,nd.rot,nd.s), opacity:nd.o??1, offset:dist? nd.dist/dist : 0}));
       const a = inner.animate(kf,{duration:dur, easing:'cubic-bezier('+EASE_STOP.join(',')+')', fill:'forwards'});
       sfx.dock(dur/1000*.85); turnSounds(dist,dur,EASE_STOP);
       ck_breaks.forEach(b=>breakCrumble(b.ck, timeAt(EASE_STOP, dist? b.at/dist : 0)*dur+40));
@@ -787,10 +829,10 @@ function generate(n, noScramble, salt){
       combo=0; tiles.set(k, t);
       const isGlass = res.end==='glass';
       const bump = step*.2, reach = dist + bump, outMs = 90 + reach*1.1, total = outMs + 340;
-      const fwd = nodes.map(nd=>({transform:tf(nd.x,nd.y,nd.rot), offset:(nd.dist/reach)*(outMs/total)}));
-      fwd.push({transform:tf(end.x+ux*bump,end.y+uy*bump,end.rot), offset:outMs/total, easing:'cubic-bezier(.2,1.3,.4,1)'});
-      const back = nodes.slice(0,-1).reverse().map(nd=>({transform:tf(nd.x,nd.y,nd.rot), offset:outMs/total + (1-nd.dist/Math.max(dist,1))*(340/total)*.999}));
-      back.push({transform:tf(0,0,0), offset:1});
+      const fwd = nodes.map(nd=>({transform:tf(nd.x,nd.y,nd.rot,nd.s), opacity:nd.o??1, offset:(nd.dist/reach)*(outMs/total)}));
+      fwd.push({transform:tf(end.x+ux*bump,end.y+uy*bump,end.rot), opacity:1, offset:outMs/total, easing:'cubic-bezier(.2,1.3,.4,1)'});
+      const back = nodes.slice(0,-1).reverse().map(nd=>({transform:tf(nd.x,nd.y,nd.rot,nd.s), opacity:nd.o??1, offset:outMs/total + (1-nd.dist/Math.max(dist,1))*(340/total)*.999}));
+      back.push({transform:tf(0,0,0), opacity:1, offset:1});
       const kf=[...fwd, ...back]; for(let i=1;i<kf.length;i++) if (kf[i].offset<kf[i-1].offset) kf[i].offset=kf[i-1].offset;
       inner.animate(kf,{duration:total});
       if (!isGlass) inner.firstChild.animate([{filter:'brightness(1)'},{filter:'brightness(1.5) saturate(.4)',offset:outMs/total},{filter:'brightness(1)'}],{duration:total});
@@ -851,11 +893,13 @@ function generate(n, noScramble, salt){
     const t=tiles.get(key(q,r)); if (!t) return false;
     const res=trace(t.q,t.r,t.d,L.R,(x,y)=>{ const f=fixed.get(key(x,y)); return f ? (f.type==='glass'?3:1) : 0; },featAt,false);
     const pts=res.pts.map(p=>pxOf(p[0],p[1]));
+    const segs=[[]]; res.pts.forEach((p,i)=>{ if (p[3]===2) segs.push([]); segs[segs.length-1].push(i); });
     if (res.end==='exit'){ const lp=pts[pts.length-1]; const a=ANG[res.pts[res.pts.length-1][2]]*Math.PI/180; pts[pts.length-1]=[lp[0]-Math.cos(a)*size*.6, lp[1]-Math.sin(a)*size*.6]; }
     const endMark = res.end==='exit' ? 'out' : res.end;
     const [ex,ey]=pts[pts.length-1];
-    const label = {out:'Leaves the board', pit:(res.fall==='hole'?'Falls into the hole':'Destroyed in the pit'), dock:'Stops in the dock', glass:'Breaks the glass', blocked:'Hits something'}[endMark];
-    $('preview').innerHTML='<polyline class="route" points="'+pts.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ')+'"/><circle class="route-end '+endMark+'" cx="'+ex.toFixed(1)+'" cy="'+ey.toFixed(1)+'" r="'+(size*.22).toFixed(1)+'"/>';
+    const label = res.gate ? 'Wrong color for that gate' : {out:'Leaves the board', pit:(res.fall==='hole'?'Falls into the hole':'Destroyed in the pit'), dock:'Stops in the dock', glass:'Breaks the glass', blocked:'Hits something'}[endMark];
+    const line = ids => ids.map(i=>pts[i][0].toFixed(1)+','+pts[i][1].toFixed(1)).join(' ');
+    $('preview').innerHTML=segs.map(ids=>'<polyline class="route" points="'+line(ids)+'"/>').join('') + segs.slice(1).map(ids=>'<polyline class="route jump" points="'+line([ids[0]-1, ids[0]])+'"/>').join('') + '<circle class="route-end '+endMark+'" cx="'+ex.toFixed(1)+'" cy="'+ey.toFixed(1)+'" r="'+(size*.22).toFixed(1)+'"/>';
     $('tip').textContent=label; $('tip').classList.add('live');
     return true;
   }
@@ -868,6 +912,8 @@ function generate(n, noScramble, salt){
   function win(){
     sfx.win();
     const st=Math.max(1,starsFor()), n=L.n;
+    const gain = ((st===3?25:st===2?15:8) + (mode.active/1000 <= Math.max(30, mode.par*3) ? 10 : 0)) * (mode.gates?2:1);
+    const afterWin = () => barAdd(gain, ()=>show('vWin'));
     $('bWords').hidden = !(mode.letters && tray.length>=3);
     if (mode.letters && tray.length>=3 && !(save.sets||[]).includes(tray.join(''))){ save.sets=(save.sets||[]).concat([tray.join('')]).slice(-30); persist(); }
     $('bReplay').hidden = false;
@@ -875,24 +921,24 @@ function generate(n, noScramble, salt){
       save.daily[today()]=1; persist();
       $('winTitle').textContent='Daily board cleared'; starRow(st,$('winStars')); $('winSub').textContent='A new board arrives tomorrow.';
       $('bNext').textContent='Back to level '+save.level; $('bReplay').hidden=true;
-      return reward(st===3?12:st===2?8:4, 'Daily board cleared', ()=>show('vWin'));
+      return reward(st===3?12:st===2?8:4, 'Daily board cleared', ()=>afterWin());
     }
     if (mode.kind==='chal'){
       const used=mode.moves; save.chal++; persist();
       $('winTitle').textContent='Challenge cleared'; starRow(3,$('winStars')); $('winSub').textContent='Cleared in '+used+' of '+mode.par+' moves.';
       $('bNext').textContent='Back to level '+save.level; $('bReplay').hidden=true;
-      return reward(8, 'Challenge cleared', ()=>show('vWin'));
+      return reward(8, 'Challenge cleared', ()=>afterWin());
     }
     const first = !save.stars[n];
     save.stars[n]=Math.max(save.stars[n]||0, st); save.max=Math.max(save.max, n+1); persist();
     // honey only for improving on your best result for this level, so replays can't farm it
-    const prevBest = first ? 0 : (save.best||{})[n]||0, h = Math.max(0, honeyFor(st)-honeyFor(prevBest));
+    const prevBest = first ? 0 : (save.best||{})[n]||0, h = Math.max(0, honeyFor(st)-honeyFor(prevBest)) * (mode.gates?2:1);
     save.best=save.best||{}; save.best[n]=Math.max(prevBest, st); if (h) addHoney(h);
     $('winTitle').textContent = st===3 ? 'On target' : 'Level '+n+' cleared';
     starRow(st, $('winStars'));
     $('winSub').textContent = 'Cleared in '+mode.moves+' moves. Target: '+mode.par+'.' + (h ? ' +'+h+' honey.' : st<3 ? ' Hit the target for 5 honey.' : '');
     $('bNext').textContent='Next level';
-    show('vWin');
+    afterWin();
   }
   function fail(outOfMoves){ if (!outOfMoves){ $('failTitle').textContent='Out of hearts'; $('failText').textContent='Same board, fresh hearts. Look for tiles with a clear lane to the edge.'; } sfx.fail(); $('board').classList.remove('shake'); void $('board').offsetWidth; $('board').classList.add('shake'); setTimeout(()=>show('vFail'),300); }
   function show(id){ $(id).hidden=false; }
@@ -999,6 +1045,41 @@ function generate(n, noScramble, salt){
   if (!save.eco){ for (const id in save.tools) save.tools[id]=Math.min(2, save.tools[id]||0); save.honey=save.honey||0; save.eco=1; persist(); }
   if (!save.daily) save.daily = {};
   if (!save.chal) save.chal = 1;
+
+  /* ---------- prize bar: fill it within the time limit to win a tool bundle ---------- */
+  const BAR_GOAL=100, BAR_TIME=15*60*1000;
+  if (!save.bar) save.bar={pts:0, left:BAR_TIME};
+  const fmt = ms => { const s=Math.max(0,Math.ceil(ms/1000)); return Math.floor(s/60)+':'+String(s%60).padStart(2,'0'); };
+  function barUI(){
+    $('pfill').style.width = Math.min(100, save.bar.pts/BAR_GOAL*100)+'%';
+    $('ptext').textContent = 'Prize '+save.bar.pts+' / '+BAR_GOAL + (save.bar.pts>0 ? ' \u00b7 '+fmt(save.bar.left)+' left' : ' \u00b7 clock starts with your first clear');
+  }
+  const playing = () => L && !done && document.visibilityState==='visible' && ![...document.querySelectorAll('.veil')].some(v=>!v.hidden);
+  let tickN=0;
+  setInterval(()=>{
+    if (!playing()) return;
+    mode.active += 1000;
+    if (save.bar.pts>0){
+      save.bar.left -= 1000;
+      if (save.bar.left<=0){ save.bar={pts:0, left:BAR_TIME}; persist(); toast('The prize bar ran out of time and starts over.'); }
+      if (++tickN%10===0) persist();
+      barUI();
+    }
+  }, 1000);
+  const BUNDLE_W = {heart:5, nudge:4, bridge:3, hammer:2, peek:1};
+  function barAdd(n, then){
+    save.bar.pts += n; persist(); barUI();
+    $('pbar').classList.remove('pop'); void $('pbar').offsetWidth; $('pbar').classList.add('pop');
+    if (save.bar.pts < BAR_GOAL){ then(); return; }
+    // full: a bundle of three tools, cheaper ones more likely
+    const got=[]; const ids=Object.keys(BUNDLE_W), tot=ids.reduce((a,k)=>a+BUNDLE_W[k],0);
+    for (let i=0;i<3;i++){ let r=Math.random()*tot; const id=ids.find(k=>(r-=BUNDLE_W[k])<0)||'heart'; got.push(id); save.tools[id]=(save.tools[id]||0)+1; }
+    save.bar={pts:0, left:BAR_TIME}; persist(); barUI();
+    rewardThen=then; $('rewTitle').textContent='Prize bar full';
+    $('rewSub').textContent='Your bundle: '+got.map(id=>TOOLS[id].name).join(', ')+'. A new bar starts now.';
+    $('rewList').innerHTML = got.map(id=>'<div class="rew">'+toolSvg(id)+'<span>'+TOOLS[id].name+'</span></div>').join('') + '<button type="button" class="rew ok" data-ok="1">Collect</button>';
+    show('vReward'); sfx.win();
+  }
   const toolSvg = id => '<svg viewBox="0 0 24 24" class="ticon">'+TOOL_ICON[id]+'</svg>';
   let armed = null;
   function setArmed(id){
@@ -1282,6 +1363,7 @@ function generate(n, noScramble, salt){
   };
 
   let rz; addEventListener('resize', ()=>{ clearTimeout(rz); rz=setTimeout(()=>L&&layout(), 60); });
+  barUI();
   load(Math.min(save.level||1, save.max||1));
 
   if (window.SLIPCOMB_PWA && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
