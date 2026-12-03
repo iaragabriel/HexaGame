@@ -1,0 +1,723 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<script>window.SLIPCOMB_PWA=true</script>
+<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}</style>
+<title>Slipcomb</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Slipcomb">
+<meta name="theme-color" content="#0c1f26">
+<meta name="format-detection" content="telephone=no">
+<link rel="apple-touch-icon" id="touchIcon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+/* Layout: one-screen app. Top bar (level, hearts), the honeycomb board fills the middle, a thumb-height tool bar at the bottom. Committed single dark look: night pond with candy tiles. */
+:root{
+  --ink:#0c1f26;
+  --ink-2:#163a44;
+  --panel:#123039;
+  --line:rgba(214,238,236,.12);
+  --text:#e9f2f0;
+  --muted:#8db0ac;
+  --honey:#f6b84b;
+  --danger:#ff6f6f;
+  --font-ui: ui-rounded, "SF Pro Rounded", "Nunito", "Varela Round", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color-scheme: dark;
+}
+[hidden]{display:none!important}
+html{box-sizing:border-box;height:100%;background:var(--ink)}
+*,*::before,*::after{box-sizing:inherit}
+body{height:100%;margin:0;background:radial-gradient(120% 75% at 50% 35%, var(--ink-2) 0%, var(--ink) 72%);background-color:var(--ink);color:var(--text);font-family:var(--font-ui);overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation;overscroll-behavior:none}
+.app{height:100%;display:grid;grid-template-rows:auto 1fr auto;max-width:640px;margin:0 auto;padding-left:max(16px, env(safe-area-inset-left,0px));padding-right:max(16px, env(safe-area-inset-right,0px));padding-block:8px 10px}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:2px solid var(--honey);outline-offset:3px;border-radius:12px}
+
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px}
+.brand{display:flex;flex-direction:column;line-height:1.1;min-width:0}
+.mark{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--honey);font-weight:800}
+.lvl{font-size:24px;font-weight:800;font-variant-numeric:tabular-nums}
+.hearts{display:flex;gap:6px;align-items:center}
+.hearts svg{width:24px;height:24px;transition:transform .2s, opacity .2s}
+.hearts .gone{opacity:.22;transform:scale(.8)}
+.hearts .relaxed{font-size:13px;color:var(--muted);letter-spacing:.06em;text-transform:uppercase;font-weight:700}
+.shake{animation:shake .38s}
+@keyframes shake{20%{transform:translateX(-5px)}40%{transform:translateX(5px)}60%{transform:translateX(-3px)}80%{transform:translateX(2px)}}
+
+.stage{position:relative;display:flex;align-items:center;justify-content:center;min-height:0;touch-action:none}
+.board{position:relative}
+.board.shake{animation:shake .38s}
+.sockets{position:absolute;inset:0;overflow:visible;pointer-events:none}
+.sockets path{fill:rgba(214,238,236,.045);stroke:rgba(214,238,236,.07);stroke-width:1.5}
+.tiles{position:absolute;inset:0}
+.tile{position:absolute;left:0;top:0;will-change:transform;pointer-events:none}
+.tile .in{width:100%;height:100%;will-change:transform}
+.tile svg{display:block;width:100%;height:100%;overflow:visible}
+.tile.moving{z-index:5}
+.tile.hint .in{animation:hint 1s ease-in-out 3}
+@keyframes hint{50%{transform:scale(1.14);filter:brightness(1.25) drop-shadow(0 0 10px rgba(255,236,170,.9))}}
+.tip{position:absolute;left:0;right:0;bottom:4px;margin:0;text-align:center;color:var(--muted);font-size:15px;line-height:1.35;text-wrap:balance;pointer-events:none;transition:opacity .4s}
+
+.tools{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding-top:6px}
+.tool{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 4px;border-radius:16px;color:var(--muted);font-size:12px;font-weight:700;letter-spacing:.04em;transition:transform .12s, color .2s, background .2s}
+.tool svg{width:26px;height:26px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.tool:active{transform:scale(.92);color:var(--text);background:rgba(255,255,255,.06)}
+
+.veil{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;padding:24px max(16px, env(safe-area-inset-right,0px)) 24px max(16px, env(safe-area-inset-left,0px));background:rgba(6,16,20,.55);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);animation:fade .2s ease-out}
+@keyframes fade{from{opacity:0}}
+.card{width:min(100%,360px);max-height:100%;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:28px;padding:24px 22px;text-align:center;box-shadow:0 30px 60px rgba(0,0,0,.45);animation:pop .32s cubic-bezier(.34,1.56,.64,1)}
+@keyframes pop{from{transform:scale(.85);opacity:0}}
+.card h2{margin:0 0 4px;font-size:28px;text-wrap:balance}
+.card p{margin:0 0 18px;color:var(--muted);font-size:16px;line-height:1.4}
+.stars{display:flex;justify-content:center;gap:10px;margin:6px 0 18px}
+.stars svg{width:46px;height:46px}
+.stars .on{animation:pop .4s cubic-bezier(.34,1.56,.64,1) both}
+.btn{display:block;width:100%;padding:15px 18px;border-radius:18px;background:var(--honey);color:#2b1a00;font-size:18px;font-weight:800;transition:transform .12s}
+.btn:active{transform:scale(.96)}
+.btn.ghost{background:transparent;color:var(--text);border:1px solid var(--line);margin-top:10px}
+.btn.warn{background:transparent;color:var(--danger);border:1px solid rgba(255,111,111,.35);margin-top:10px}
+.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:12px 0 16px}
+.lv{aspect-ratio:1;max-width:100%;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:800;font-size:17px;font-variant-numeric:tabular-nums}
+.lv small{font-size:9px;letter-spacing:1px;color:var(--honey);min-height:11px}
+.lv.cur{border-color:var(--honey);background:rgba(246,184,75,.12)}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 2px;border-bottom:1px solid var(--line);text-align:left}
+.row span{font-size:16px}
+.row small{display:block;color:var(--muted);font-size:13px;margin-top:2px}
+.sw{position:relative;flex:0 0 auto;width:52px;height:32px;border-radius:99px;background:rgba(255,255,255,.14);transition:background .2s}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:transform .2s}
+.sw[aria-checked="true"]{background:var(--honey)}
+.sw[aria-checked="true"]::after{transform:translateX(20px)}
+.pad path.cell{fill:rgba(233,242,240,.10);stroke:rgba(233,242,240,.38);stroke-width:2}
+.pad .ico{fill:none;stroke:#e9f2f0;stroke-width:6;stroke-linecap:round;stroke-linejoin:round;opacity:.9}
+.intro-art{display:flex;justify-content:center;margin:8px 0 14px}
+.intro-art svg{width:96px;height:96px;overflow:visible}
+.new{display:inline-block;font-size:12px;letter-spacing:.14em;text-transform:uppercase;font-weight:800;color:var(--honey);margin-bottom:6px}
+.f-arrow .cell{fill:rgba(233,242,240,.07);stroke:rgba(233,242,240,.45);stroke-width:2.5;stroke-dasharray:6 5}
+.f-arrow .chev{fill:none;stroke:#f4fbfa;stroke-width:6.5;stroke-linecap:round;stroke-linejoin:round}
+.f-pit .cell{fill:#03090b;stroke:#7a2f3a;stroke-width:3}
+.f-pit .ring{fill:#0b1418;stroke:#5a2630;stroke-width:3}
+.f-pit .core{fill:#000}
+.f-pit .teeth path{fill:#ff6f6f;opacity:.85}
+.f-pit .teeth{animation:spin 6s linear infinite;transform-box:view-box}
+@keyframes spin{to{transform:rotate(360deg)}}
+.f-dock .cell{fill:rgba(246,184,75,.08);stroke:rgba(246,184,75,.35);stroke-width:2}
+.f-dock .brk{fill:none;stroke:#f6b84b;stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
+.f-dock .dot{fill:#f6b84b;opacity:.7}
+.route{fill:none;stroke:#fff;stroke-width:3;stroke-dasharray:2 7;stroke-linecap:round;stroke-linejoin:round;opacity:.9}
+.route-end{fill:none;stroke-width:3}
+.route-end.out{stroke:#8fd77f}.route-end.pit{stroke:#ff6f6f}.route-end.dock{stroke:#f6b84b}.route-end.glass{stroke:#bdeef7}.route-end.blocked{stroke:#ff6f6f}
+.tip.live{color:var(--text);font-weight:700}
+.tile.fixed.rot{cursor:pointer}
+@media (prefers-reduced-motion: reduce){.card,.veil,.stars .on{animation:none}}
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="gloss" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff" stop-opacity=".34"/>
+      <stop offset=".55" stop-color="#fff" stop-opacity=".04"/>
+      <stop offset="1" stop-color="#000" stop-opacity=".06"/>
+    </linearGradient>
+    <path id="hexFace" d=""/>
+    <symbol id="heart" viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.6-9.3C1 8.4 3 5 6.5 5c2 0 3.6 1.1 4.5 2.6h2C13.9 6.1 15.5 5 17.5 5 21 5 23 8.4 21.6 11.7 19.5 16.4 12 21 12 21z" fill="#ff7a8a"/></symbol>
+    <symbol id="star" viewBox="0 0 24 24"><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4-4.7-4.4 6.4-.8z" stroke-linejoin="round" stroke-width="1.5"/></symbol>
+  </defs>
+</svg>
+
+<div class="app">
+  <header class="top">
+    <div class="brand"><span class="mark">Slipcomb</span><span class="lvl" id="lvl">Level 1</span></div>
+    <div class="hearts" id="hearts" aria-live="polite"></div>
+  </header>
+  <main class="stage" id="stage">
+    <div class="board" id="board">
+      <svg class="sockets" id="sockets"></svg>
+      <div class="tiles" id="tiles"></div>
+    </div>
+    <p class="tip" id="tip"></p>
+  </main>
+  <nav class="tools">
+    <button class="tool" id="bLevels" type="button" aria-label="Levels"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg>Levels</button>
+    <button class="tool" id="bRestart" type="button" aria-label="Restart level"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v5h5"/></svg>Restart</button>
+    <button class="tool" id="bHint" type="button" aria-label="Show a free tile"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.4 1.1 2.2h5c0-.8.4-1.6 1.1-2.2A6 6 0 0 0 12 3z"/></svg>Hint</button>
+    <button class="tool" id="bSettings" type="button" aria-label="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</button>
+  </nav>
+</div>
+
+<div class="veil" id="vWin" hidden><div class="card">
+  <h2 id="winTitle">Level cleared</h2>
+  <div class="stars" id="winStars"></div>
+  <p id="winSub"></p>
+  <button class="btn" id="bNext" type="button">Next level</button>
+  <button class="btn ghost" id="bReplay" type="button">Play again</button>
+</div></div>
+
+<div class="veil" id="vFail" hidden><div class="card">
+  <h2>Out of hearts</h2>
+  <p>Same board, fresh hearts. Look for tiles with a clear lane to the edge.</p>
+  <button class="btn" id="bRetry" type="button">Try again</button>
+</div></div>
+
+<div class="veil" id="vIntro" hidden><div class="card">
+  <span class="new">New on this level</span>
+  <h2 id="introTitle"></h2>
+  <div class="intro-art" id="introArt"></div>
+  <p id="introText"></p>
+  <button class="btn" id="bIntro" type="button">Got it</button>
+</div></div>
+
+<div class="veil" id="vStuck" hidden><div class="card">
+  <h2>No moves left</h2>
+  <p>Every tile is blocked now. Start the board again and try a different order.</p>
+  <button class="btn" id="bStuck" type="button">Restart level</button>
+</div></div>
+
+<div class="veil" id="vLevels" hidden><div class="card">
+  <h2>Levels</h2>
+  <div class="grid" id="lvGrid"></div>
+  <button class="btn ghost" id="bLvClose" type="button">Close</button>
+</div></div>
+
+<div class="veil" id="vSettings" hidden><div class="card">
+  <h2>Settings</h2>
+  <div class="row"><div><span>Sound</span><small>Soft pops and taps</small></div><button class="sw" id="swSound" role="switch" aria-checked="true" type="button" aria-label="Sound"></button></div>
+  <div class="row"><div><span>Relaxed mode</span><small>No hearts. Blocked taps cost nothing.</small></div><button class="sw" id="swRelax" role="switch" aria-checked="false" type="button" aria-label="Relaxed mode"></button></div>
+  <div class="row" style="border:0"><div><span>Privacy</span><small>No ads, no accounts, no tracking. Progress stays on this phone.</small></div></div>
+  <button class="btn" id="bSetClose" type="button" style="margin-top:12px">Done</button>
+  <button class="btn warn" id="bReset" type="button">Reset progress</button>
+</div></div>
+
+<script>
+/* ===== GENERATOR (pure, testable) ===== */
+const SQ3 = Math.sqrt(3);
+const DIRS = [[1,0],[1,-1],[0,-1],[-1,0],[-1,1],[0,1]]; // E, NE, NW, W, SW, SE (pointy-top axial), counterclockwise on screen
+const ANG  = [0,-60,-120,180,120,60];
+const DIR_COLORS = ['#f6b84b','#8fd77f','#5fc6e8','#b39af2','#f28cb8','#f2875a'];
+const key = (q,r) => q + ',' + r;
+const unkey = k => k.split(',').map(Number);
+const hexDist = (q,r) => (Math.abs(q) + Math.abs(r) + Math.abs(q+r)) / 2;
+const MECH = {stones:8, arrows:10, pits:14, glass:18, docks:22, rotators:26};
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function shuffle(a,rng){for(let i=a.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+/* Follow a sliding tile.
+   cellAt(x,y): 0 open, 1 solid (tile, stone, rotator), 3 glass wall.
+   featAt(x,y): null | {t:'arrow',d} | {t:'pit'} | {t:'dock'}   (floor markings; never hold a tile except a dock)
+   end: 'exit' | 'pit' | 'dock' | 'glass' | 'blocked'.  pts: [q,r,dir] at start, at each redirect, and at the end point. */
+function trace(q,r,d,R,cellAt,featAt,dockAsFloor){
+  const pts=[[q,r,d]]; let x=q, y=r, cells=0; const seen=new Set(); const touched=[];
+  const endAt = (e,extra) => Object.assign({end:e, pts, cells, touched}, extra||{});
+  for (let i=0;i<400;i++){
+    const nx=x+DIRS[d][0], ny=y+DIRS[d][1];
+    if (hexDist(nx,ny)>R){ pts.push([nx,ny,d]); return endAt('exit'); }
+    const c=cellAt(nx,ny);
+    if (c===1 || c===3){ const l=pts[pts.length-1]; if (pts.length===1 || l[0]!==x || l[1]!==y) pts.push([x,y,d]); return endAt(c===3?'glass':'blocked', {at:[nx,ny]}); }
+    x=nx; y=ny; cells++;
+    const f=featAt(x,y);
+    if (f){
+      touched.push(key(x,y));
+      if (f.t==='pit'){ pts.push([x,y,d]); return endAt('pit', {at:[x,y]}); }
+      if (f.t==='dock' && !dockAsFloor){ pts.push([x,y,d]); return endAt('dock', {at:[x,y]}); }
+      if (f.t==='arrow' && f.d!==d){ d=f.d; pts.push([x,y,d]); }
+    }
+    const sk=x+','+y+','+d; if (seen.has(sk)) return endAt('blocked', {at:null}); seen.add(sk);
+  }
+  return endAt('blocked', {at:null});
+}
+function params(n){
+  let R = n<=2 ? 1 : n<=7 ? 2 : n<=19 ? 3 : n<=39 ? 4 : 5;
+  if (n>40 && n%5===0) R = 4;
+  const f = (start, max, every) => n<start ? 0 : Math.min(max, 1 + Math.floor((n-start)/every));
+  return {
+    R, bias: Math.min(.9, .08 + n*.02),
+    stones: f(MECH.stones, 3, 12),
+    arrows: f(MECH.arrows, R>=4 ? 4 : 2, 8),
+    pits: f(MECH.pits, 2, 16),
+    glass: f(MECH.glass, 3, 10),
+    docks: f(MECH.docks, 2, 16),
+    rotators: f(MECH.rotators, 2, 20),
+  };
+}
+/* Greedy solver. Every move it makes only removes things (a tile that leaves, a glass wall that breaks),
+   and a tile that stops in a dock is sent on at once, so if this clears the board the level is solvable. */
+function solve(B){
+  const tiles=new Map(B.tiles.map(t=>[key(t.q,t.r),t.d]));
+  const glass=new Set(B.glass.map(([q,r])=>key(q,r)));
+  const solid=new Set([...B.stones,...B.rotators].map(([q,r])=>key(q,r)));
+  const feats=new Map(B.feats.map(([q,r,f])=>[key(q,r),f]));
+  const cellAt=(x,y)=>{const k=key(x,y); return solid.has(k)||tiles.has(k)?1:glass.has(k)?3:0;};
+  const featAt=(x,y)=>feats.get(key(x,y))||null;
+  const used=new Set(); let moves=0;
+  for (let guard=0; guard<5000; guard++){
+    let progress=false;
+    for (const [k,d0] of [...tiles]){
+      if (!tiles.has(k)) continue;
+      tiles.delete(k);
+      let [q,r]=unkey(k), d=d0, out=null; const touch=[];
+      for (let hop=0; hop<8; hop++){
+        const tr=trace(q,r,d,B.R,cellAt,featAt,false); touch.push(...tr.touched);
+        if (tr.end==='exit' || tr.end==='pit'){ out='gone'; break; }
+        if (tr.end==='glass'){ out='glass'; glass.delete(key(...tr.at)); used.add('g'+key(...tr.at)); break; }
+        if (tr.end==='dock'){ [q,r]=tr.at; d=tr.pts[tr.pts.length-1][2]; continue; }
+        break;
+      }
+      if (out==='gone'){ progress=true; moves++; touch.forEach(t=>used.add(t)); }
+      else { tiles.set(k,d0); if (out==='glass'){ progress=true; moves++; } }
+    }
+    if (!progress) break;
+  }
+  return {ok:tiles.size===0, used, moves};
+}
+function generate(n, noScramble){
+  const rng = mulberry32((Math.imul(n, 2654435761) ^ 0x2545F491) >>> 0);
+  const P = params(n), R = P.R;
+  const shape = new Set();
+  for (let q=-R;q<=R;q++) for (let r=-R;r<=R;r++) if (hexDist(q,r)<=R) shape.add(key(q,r));
+  if (n>=4 && R>=2){
+    const style = Math.floor(rng()*5);
+    const cut = (q,r) => { shape.delete(key(q,r)); shape.delete(key(-q,-r)); };
+    if (style===1 && R>=3){ cut(0,0); if (R>=4 && rng()<.5) DIRS.forEach(([a,b])=>cut(a,b)); }
+    else if (style===2){ DIRS.forEach(([a,b])=>cut(a*R,b*R)); }
+    else if (style>=3){ for (const k of [...shape]){ const [q,r]=unkey(k); if (hexDist(q,r)===R && rng()<.3) cut(q,r); } }
+  }
+  const innerAll = [...shape].filter(k=>{const d=hexDist(...unkey(k)); return d>=1 && d<R;});
+  const stones = shuffle(innerAll.slice(), rng).slice(0, P.stones);
+  let best=null;
+  for (let layout=0; layout<12; layout++){
+    let p = P; if (layout>=8) p = {...P, glass:0}; // last resort: drop glass
+    const pool = shuffle(innerAll.filter(k=>!stones.includes(k)), rng);
+    const take = k => { const out=[]; while (out.length<k && pool.length) out.push(pool.shift()); return out; };
+    const rotators = take(p.rotators);
+    // keep rotators from touching each other's ring of features
+    const nearRot = new Set(); rotators.forEach(k=>{const [q,r]=unkey(k); DIRS.forEach(([a,b])=>nearRot.add(key(q+a,r+b)));});
+    for (let i=pool.length-1;i>=0;i--) if (nearRot.has(pool[i])) pool.push(...pool.splice(i,1)); // push to back
+    const feats = new Map();
+    take(p.arrows).forEach(k=>feats.set(k,{t:'arrow', d:Math.floor(rng()*6)}));
+    take(p.pits).forEach(k=>feats.set(k,{t:'pit'}));
+    take(p.docks).forEach(k=>feats.set(k,{t:'dock'}));
+    const glassCells = take(p.glass);
+    const reserved = new Set([...stones, ...rotators, ...feats.keys(), ...glassCells]);
+    const cells = [...shape].filter(k=>!reserved.has(k)).map(unkey);
+    const solidBase = new Set([...stones, ...rotators]);
+    const featAt = (x,y) => feats.get(key(x,y)) || null;
+    for (let a=0; a<6; a++){
+      const occ = new Set(solidBase);
+      const cellAt = (x,y) => occ.has(key(x,y)) ? 1 : 0;   // glass counts as open while building
+      const tiles = [];
+      // Reverse construction: each new tile's route must be clear of everything placed before it.
+      for (const [q,r] of shuffle(cells.slice(), rng)){
+        const cand = [];
+        for (let d=0; d<6; d++){
+          const t=trace(q,r,d,R,cellAt,featAt,true);
+          if (t.end==='exit' || t.end==='pit') cand.push({d, deps:t.cells + 2*t.touched.length});
+        }
+        if (!cand.length) continue;
+        let pick;
+        if (rng()<p.bias){ const m=Math.max(...cand.map(c=>c.deps)); const top=cand.filter(c=>c.deps===m); pick=top[Math.floor(rng()*top.length)]; }
+        else pick = cand[Math.floor(rng()*cand.length)];
+        occ.add(key(q,r)); tiles.push({q,r,d:pick.d});
+      }
+      const B = {R, tiles, stones:stones.map(unkey), rotators:rotators.map(unkey), glass:glassCells.map(unkey), feats:[...feats].map(([k,f])=>[...unkey(k),f])};
+      const s = solve(B);
+      if (!s.ok) continue;
+      const featUsed = [...feats.keys()].filter(k=>s.used.has(k)).length + glassCells.filter(k=>s.used.has('g'+k)).length;
+      const rotUse = rotators.reduce((acc,k)=>{const [q,r]=unkey(k); return acc + DIRS.filter(([x,y])=>tiles.some(t=>t.q===q+x&&t.r===r+y)).length;},0);
+      const allUsed = featUsed === feats.size + glassCells.length;
+      const score = tiles.length + 4*featUsed + rotUse + (allUsed?30:0) + (layout>=8?-50:0);
+      if (!best || score>best.score) best = {...B, score, allUsed};
+    }
+    if (best && best.allUsed && layout>=1) break;
+  }
+  // Rotators: scramble the arrows around each one; turning it the right number of times restores a solvable board.
+  const tmap = new Map(best.tiles.map(t=>[key(t.q,t.r),t]));
+  if (!noScramble) best.rotators.forEach(([q,r])=>{ const k=1+Math.floor(rng()*5); DIRS.forEach(([a,b])=>{ const t=tmap.get(key(q+a,r+b)); if (t) t.d=(t.d+k)%6; }); });
+  return {R, shape:[...shape].map(unkey), stones:best.stones, rotators:best.rotators, glass:best.glass, feats:best.feats, tiles:best.tiles};
+}
+/* ===== END GENERATOR ===== */
+
+(function(){
+  if (typeof document==='undefined') return;
+  const $ = id => document.getElementById(id);
+  const STORE = 'slipcomb.v1';
+  let save = {level:1, max:1, stars:{}, sound:true, relaxed:false, seen:{}};
+  try { const s = JSON.parse(localStorage.getItem(STORE)||'null'); if (s) save = Object.assign(save, s); } catch(e){}
+  if (!save.seen || save.ver!==3) { save.seen = {}; save.ver = 3; }
+  const persist = () => { try { localStorage.setItem(STORE, JSON.stringify(save)); } catch(e){} };
+
+  function hexPath(R, round){
+    const pts=[]; for(let i=0;i<6;i++){const a=Math.PI/180*(60*i-90); pts.push([R*Math.cos(a), R*Math.sin(a)]);}
+    let d='';
+    for(let i=0;i<6;i++){
+      const p=pts[i], prev=pts[(i+5)%6], next=pts[(i+1)%6];
+      const a=[p[0]+(prev[0]-p[0])*round, p[1]+(prev[1]-p[1])*round];
+      const b=[p[0]+(next[0]-p[0])*round, p[1]+(next[1]-p[1])*round];
+      d += (i?'L':'M')+a[0].toFixed(2)+' '+a[1].toFixed(2)+'Q'+p[0].toFixed(2)+' '+p[1].toFixed(2)+' '+b[0].toFixed(2)+' '+b[1].toFixed(2);
+    }
+    return d+'Z';
+  }
+  const FACE = hexPath(45, .2), INNER = hexPath(33, .25), CORE = hexPath(21, .3);
+  function shade(hex, f){ const n=parseInt(hex.slice(1),16); let r=n>>16,g=n>>8&255,b=n&255;
+    const t=f<0?0:255, p=Math.abs(f); r=Math.round((t-r)*p+r); g=Math.round((t-g)*p+g); b=Math.round((t-b)*p+b);
+    return 'rgb('+r+','+g+','+b+')'; }
+
+  /* floor markings (drawn in the board layer) */
+  const FEAT_SVG = {
+    arrow: d => '<g class="f-arrow"><path class="cell" d="'+FACE+'"/><g transform="rotate('+ANG[d]+')"><path class="chev" d="M-20 -13L-7 0L-20 13M-2 -13L11 0L-2 13"/></g></g>',
+    pit: () => '<g class="f-pit"><path class="cell" d="'+FACE+'"/><path class="ring" d="'+INNER+'"/><path class="core" d="'+CORE+'"/><g class="teeth">'+[0,60,120,180,240,300].map(a=>'<path transform="rotate('+a+')" d="M0 -33L5 -25L-5 -25Z"/>').join('')+'</g></g>',
+    dock: () => '<g class="f-dock"><path class="cell" d="'+FACE+'"/><path class="brk" d="M-30 -24L-30 -32L-20 -38M20 -38L30 -32L30 -24M30 24L30 32L20 38M-20 38L-30 32L-30 24"/><circle r="5" class="dot"/></g>',
+  };
+
+  // Home-screen icon for the artifact view (the installed app ships real icon files)
+  if (!window.SLIPCOMB_PWA) try {
+    const c=document.createElement('canvas'); c.width=c.height=180; const x=c.getContext('2d');
+    const g=x.createRadialGradient(90,70,10,90,90,130); g.addColorStop(0,'#1d4a55'); g.addColorStop(1,'#0c1f26'); x.fillStyle=g; x.fillRect(0,0,180,180);
+    const p=new Path2D(FACE);
+    [[90,64,0],[61,114,4],[119,114,2]].forEach(([cx,cy,i])=>{x.save();x.translate(cx,cy+5);x.scale(.62,.62);x.fillStyle=shade(DIR_COLORS[i],-.4);x.fill(p);x.restore();x.save();x.translate(cx,cy);x.scale(.62,.62);x.fillStyle=DIR_COLORS[i];x.fill(p);x.restore();});
+    $('touchIcon').href = c.toDataURL('image/png');
+  } catch(e){}
+
+  /* ===== sound (WebAudio synth, no files) ===== */
+  let ac=null;
+  function audio(){ if(!save.sound) return null; if(!ac){ try{ ac=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ return null; } } if(ac.state==='suspended') ac.resume(); return ac; }
+  function tone(f0,f1,dur,type,vol,delay=0){ const a=audio(); if(!a) return; const t=a.currentTime+Math.max(0,delay); const o=a.createOscillator(), g=a.createGain(); o.type=type; o.frequency.setValueAtTime(f0,t); o.frequency.exponentialRampToValueAtTime(f1,t+dur); g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(vol,t+.012); g.gain.exponentialRampToValueAtTime(0.0001,t+dur); o.connect(g).connect(a.destination); o.start(t); o.stop(t+dur+.02); }
+  const sfx = {
+    pop(combo){ const k=Math.min(combo,12); const base=440*Math.pow(2,k/12); tone(base, base*1.9, .13, 'sine', .22); tone(base*2, base*2.6, .06, 'triangle', .05); },
+    block(d=0){ tone(170, 95, .16, 'triangle', .28, d); tone(90, 60, .12, 'sine', .25, d+.05); },
+    turn(d){ tone(660, 990, .08, 'sine', .08, d); },
+    glass(d){ tone(2400, 1800, .09, 'square', .035, d); tone(3100, 2600, .07, 'triangle', .05, d+.02); tone(1500, 900, .12, 'triangle', .04, d+.03); },
+    pit(d){ tone(520, 70, .32, 'sine', .22, d); },
+    dock(d){ tone(300, 420, .08, 'triangle', .14, d); tone(600, 600, .05, 'sine', .06, d+.06); },
+    rot(){ tone(220, 330, .09, 'square', .03); tone(880, 1100, .06, 'sine', .07, .05); },
+    win(){ [0,4,7,12,16].forEach((s,i)=>tone(523*Math.pow(2,s/12), 523*Math.pow(2,s/12)*1.01, .28, 'sine', .16, i*.08)); },
+    fail(){ tone(300, 150, .35, 'triangle', .2); },
+  };
+
+  /* easing helper so effects land when the tile actually arrives */
+  function bez(x1,y1,x2,y2){ const B=(t,a,b)=>3*a*t*(1-t)*(1-t)+3*b*t*t*(1-t)+t*t*t; return { y:t=>B(t,y1,y2), x:t=>B(t,x1,x2) }; }
+  function timeAt(E, p){ const b=bez(...E); let lo=0,hi=1; for(let i=0;i<30;i++){ const m=(lo+hi)/2; if (b.y(m)<p) lo=m; else hi=m; } return b.x((lo+hi)/2); }
+  const EASE_OUT=[.35,0,.85,.45], EASE_STOP=[.3,.1,.25,1];
+
+  /* ===== state ===== */
+  let L=null, tiles=new Map(), fixed=new Map(), feats=new Map(), hearts=3, misses=0, combo=0, size=30, done=false, cx=0, cy=0;
+  const cellAt = (x,y) => { const k=key(x,y); const f=fixed.get(k); if (f) return f.type==='glass'?3:1; return tiles.has(k)?1:0; };
+  const featAt = (x,y) => feats.get(key(x,y)) || null;
+  const pxOf = (q,r) => [cx+size*SQ3*(q+r/2), cy+size*1.5*r];
+
+  function heartsUI(lost){
+    const h=$('hearts');
+    if (save.relaxed){ h.innerHTML='<span class="relaxed">Relaxed</span>'; return; }
+    h.innerHTML = [0,1,2].map(i=>'<svg class="'+(i>=hearts?'gone':'')+'"><use href="#heart"/></svg>').join('');
+    if (lost){ h.classList.remove('shake'); void h.offsetWidth; h.classList.add('shake'); }
+  }
+
+  const ARROW = '<path d="M-17 0H15M3-12L16 0L3 12"/>';
+  const VB = '<svg viewBox="-43.3 -50 86.6 100">';
+  function tileSVG(d){
+    const color = DIR_COLORS[d];
+    return VB+'<path d="'+FACE+'" transform="translate(0 6)" fill="'+shade(color,-.42)+'"/><path d="'+FACE+'" fill="'+color+'"/><path d="'+FACE+'" fill="url(#gloss)"/>'+
+      '<g transform="rotate('+ANG[d]+')" fill="none" stroke="rgba(18,28,34,.8)" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">'+ARROW+'</g></svg>';
+  }
+  function fixedSVG(type){
+    if (type==='stone') return VB+'<path d="'+FACE+'" transform="translate(0 5)" fill="#0a171c"/><path d="'+FACE+'" fill="#3d5a62"/><path d="'+FACE+'" fill="url(#gloss)"/><g fill="#2c464d"><circle cx="-12" cy="-10" r="5"/><circle cx="13" cy="4" r="7"/><circle cx="-6" cy="16" r="4"/></g></svg>';
+    if (type==='glass') return VB+'<path d="'+FACE+'" transform="translate(0 5)" fill="#9fe3f0" fill-opacity=".18"/><path d="'+FACE+'" fill="#bdeef7" fill-opacity=".38" stroke="#dff7fc" stroke-width="3.5"/><path d="'+FACE+'" fill="url(#gloss)"/>'+
+      '<path d="M-6 -44L-2 -18L-20 -6L-38 -12M-2 -18L16 -10L34 -22M16 -10L12 12L30 26M12 12L-10 18L-14 42M-10 18L-36 14" fill="none" stroke="rgba(255,255,255,.75)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    // rotator: steel plate with a knob that turns
+    return VB+'<path d="'+FACE+'" transform="translate(0 5)" fill="#081418"/><path d="'+FACE+'" fill="#26434b" stroke="#6f949b" stroke-width="2"/>'+
+      '<g class="knob"><circle r="24" fill="#3a5d66" stroke="#9cc2c8" stroke-width="3"/><path d="M-13 -9A16 16 0 1 1 -14 8" fill="none" stroke="#e9f2f0" stroke-width="5" stroke-linecap="round"/><path d="M-14.8 17L-14 8L-5.8 11.8" fill="none" stroke="#e9f2f0" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></g></svg>';
+  }
+
+  function placeEl(el,q,r){ const tw=SQ3*size, th=2*size; const [x,y]=pxOf(q,r); el.style.width=tw+'px'; el.style.height=th+'px'; el.style.transform='translate('+(x-tw/2)+'px,'+(y-th/2)+'px)'; }
+  function layout(){
+    const stage=$('stage'), board=$('board');
+    const tipH = L.tipShown ? 48 : 0;
+    const W=stage.clientWidth, H=stage.clientHeight - tipH;
+    let minX=1e9,maxX=-1e9,minY=1e9,maxY=-1e9;
+    for (const [q,r] of L.shape){ const x=SQ3*(q+r/2), y=1.5*r; minX=Math.min(minX,x);maxX=Math.max(maxX,x);minY=Math.min(minY,y);maxY=Math.max(maxY,y); }
+    const wu=maxX-minX+SQ3, hu=maxY-minY+2.1;
+    size = Math.min((W-4)/wu, (H-8)/hu, 46);
+    board.style.width=wu*size+'px'; board.style.height=hu*size+'px'; board.style.marginBottom=tipH+'px';
+    cx = (-minX + SQ3/2)*size; cy = (-minY + 1)*size;
+    const sc=(size/50).toFixed(4);
+    $('sockets').innerHTML = L.shape.map(([q,r])=>{ const [x,y]=pxOf(q,r); const f=feats.get(key(q,r));
+      return '<g transform="translate('+x.toFixed(1)+' '+y.toFixed(1)+') scale('+sc+')">'+(f ? FEAT_SVG[f.t](f.d) : '<path d="'+FACE+'"/>')+'</g>'; }).join('') + '<g id="preview"></g>';
+    tiles.forEach(t=>placeEl(t.el,t.q,t.r));
+    fixed.forEach(f=>placeEl(f.el,f.q,f.r));
+  }
+
+  const ART = (inner) => '<svg viewBox="-50 -50 100 100">'+inner+'</svg>';
+  const strip = s => s.replace(/^<svg[^>]*>|<\/svg>$/g,'');
+  const INTROS = {
+    stones:{title:'Stones', text:'Stones never move, and nothing gets past them. Plan around them.', art:()=>ART(strip(fixedSVG('stone')))},
+    arrows:{title:'Arrow pads', text:'A tile that slides onto an arrow pad leaves it heading the way the pad points, whatever way it came in. Press and hold any tile to see its route.', art:()=>ART(FEAT_SVG.arrow(0))},
+    pits:{title:'Pits', text:'A pit destroys any tile that slides into it. That counts as clearing the tile, so a pit is a second way out.', art:()=>ART(FEAT_SVG.pit())},
+    glass:{title:'Glass walls', text:'Glass blocks the lane until a tile crashes into it. The crash breaks the glass and costs no heart, and the lane stays open from then on.', art:()=>ART(strip(fixedSVG('glass')))},
+    docks:{title:'Docks', text:'A tile that slides into a dock stops there and waits, which frees its old spot. Tap it again to send it on its way.', art:()=>ART(FEAT_SVG.dock())},
+    rotators:{title:'Rotators', text:'Tap a rotator to turn every tile touching it one notch clockwise. Tiles that stop in a dock next to it turn too.', art:()=>ART(strip(fixedSVG('rot')))},
+  };
+  function maybeIntro(n){
+    for (const m of Object.keys(MECH)){
+      if (n===MECH[m] && !save.seen[m]){
+        const I=INTROS[m]; $('introTitle').textContent=I.title; $('introText').textContent=I.text; $('introArt').innerHTML=I.art();
+        save.seen[m]=1; persist(); show('vIntro'); return;
+      }
+    }
+  }
+
+  function makeTile(t){ const el=document.createElement('div'); el.className='tile'; el.innerHTML='<div class="in">'+tileSVG(t.d)+'</div>'; $('tiles').appendChild(el); return el; }
+  function load(n, animateIn=true){
+    done=false; hearts=3; misses=0; combo=0;
+    save.level=n; persist();
+    const g = generate(n);
+    L = {n, R:g.R, shape:g.shape};
+    tiles = new Map(); fixed = new Map(); feats = new Map(g.feats.map(([q,r,f])=>[key(q,r),f]));
+    $('tiles').innerHTML='';
+    for (const t of g.tiles){ const tt={q:t.q,r:t.r,d:t.d}; tt.el=makeTile(tt); tiles.set(key(t.q,t.r), tt); }
+    const addFixed=(list,type)=>list.forEach(([q,r])=>{ const el=document.createElement('div'); el.className='tile fixed '+type; el.innerHTML='<div class="in">'+fixedSVG(type)+'</div>'; $('tiles').appendChild(el); fixed.set(key(q,r),{q,r,type,el}); });
+    addFixed(g.stones,'stone'); addFixed(g.glass,'glass'); addFixed(g.rotators,'rot');
+    $('lvl').textContent='Level '+n;
+    const tip=$('tip');
+    tip.textContent = n===1 ? 'Tap a tile. It slides the way its arrow points if the lane is clear.' : n===2 ? 'Blocked tiles bump back and cost a heart. Clear the whole board.' : n===3 ? 'Each direction has its own color. Press and hold a tile to see its route.' : '';
+    L.tipShown = !!tip.textContent;
+    heartsUI(false);
+    layout();
+    if (animateIn && !matchMedia('(prefers-reduced-motion: reduce)').matches){
+      [...tiles.values(), ...fixed.values()].forEach(t=>{ const dly=hexDist(t.q,t.r)*45 + Math.random()*40; t.el.firstChild.animate([{transform:'scale(.2)',opacity:0},{transform:'scale(1)',opacity:1}],{duration:420,delay:dly,easing:'cubic-bezier(.34,1.56,.64,1)',fill:'backwards'}); });
+    }
+    maybeIntro(n);
+  }
+
+  function shatterGlass(k, delay){
+    const f=fixed.get(k); if (!f) return;
+    fixed.delete(k);
+    sfx.glass(delay/1000);
+    const a=f.el.firstChild.animate([{transform:'scale(1) rotate(0)',opacity:1,filter:'brightness(1)'},{transform:'scale(1.2) rotate(6deg)',opacity:.9,filter:'brightness(2)',offset:.3},{transform:'scale(1.5) rotate(14deg)',opacity:0,filter:'brightness(2.6)'}],{duration:300,delay,easing:'ease-out',fill:'forwards'});
+    a.onfinish=()=>f.el.remove();
+  }
+
+  /* pixel path for a trace, with the arrow turning at each redirect */
+  function pathNodes(res, sq, sr){
+    const [sx,sy]=pxOf(sq,sr); const nodes=[]; let rot=0, prevD=res.pts[0][2], dist=0, lx=0, ly=0;
+    res.pts.forEach((p,i)=>{
+      const [x,y]=pxOf(p[0],p[1]); const ox=x-sx, oy=y-sy;
+      if (i>0) dist+=Math.hypot(ox-lx,oy-ly);
+      if (p[2]!==prevD){ let dl=ANG[p[2]]-ANG[prevD]; dl=((dl+540)%360)-180; if (dl===-180) dl=180; rot+=dl; }
+      prevD=p[2]; nodes.push({x:ox,y:oy,rot,dist,turn:i>0&&i<res.pts.length-1}); lx=ox; ly=oy;
+    });
+    return nodes;
+  }
+  const tf = (x,y,r,s=1) => 'translate('+x.toFixed(1)+'px,'+y.toFixed(1)+'px) rotate('+r+'deg) scale('+s+')';
+
+  function afterMove(){
+    if (done) return;
+    if (!tiles.size){ done=true; setTimeout(win, 650); return; }
+    // dead end: nothing can move and no rotator can change anything
+    if ([...fixed.values()].some(f=>f.type==='rot')) return;
+    const any=[...tiles.entries()].some(([k,t])=>{ tiles.delete(k); const e=trace(t.q,t.r,t.d,L.R,cellAt,featAt,false).end; tiles.set(k,t); return e!=='blocked'; });
+    if (!any){ done=true; setTimeout(()=>show('vStuck'), 700); }
+  }
+
+  function moveTile(k){
+    const t=tiles.get(k);
+    tiles.delete(k);                                  // the mover's own cell is empty while it travels
+    const res = trace(t.q,t.r,t.d,L.R,cellAt,featAt,false);
+    const inner=t.el.firstChild;
+    inner.getAnimations().forEach(a=>a.cancel());
+    const nodes=pathNodes(res, t.q, t.r), dist=nodes[nodes.length-1].dist, end=nodes[nodes.length-1];
+    const lastD=res.pts[res.pts.length-1][2], ux=Math.cos(ANG[lastD]*Math.PI/180), uy=Math.sin(ANG[lastD]*Math.PI/180);
+    const step=SQ3*size;
+    t.el.classList.add('moving');
+    inner.firstChild.animate([{transform:'scale(1)'},{transform:'scale(1.08)',offset:.25},{transform:'scale(1)'}],{duration:220,easing:'ease-out'});
+    const turnSounds=(total,dur,E)=>nodes.forEach(nd=>{ if(nd.turn) sfx.turn(E ? timeAt(E, nd.dist/total)*dur/1000 : nd.dist/total*dur/1000); });
+
+    if (res.end==='exit'){
+      combo++; sfx.pop(combo);
+      const far = Math.max(innerWidth, innerHeight)*1.2, total = dist + far;
+      const kf = nodes.map(nd=>({transform:tf(nd.x,nd.y,nd.rot), opacity:1, offset:nd.dist/total}));
+      kf.push({transform:tf(end.x+ux*far*.8, end.y+uy*far*.8, end.rot), opacity:1, offset:(dist+far*.8)/total});
+      kf.push({transform:tf(end.x+ux*far, end.y+uy*far, end.rot, .9), opacity:0, offset:1});
+      const dur = 240 + dist/1.6 + far/4;
+      inner.animate(kf,{duration:dur, easing:'cubic-bezier('+EASE_OUT.join(',')+')', fill:'forwards'}).onfinish = () => t.el.remove();
+      turnSounds(total,dur,EASE_OUT);
+    } else if (res.end==='pit'){
+      combo++; sfx.pop(combo);
+      const travel = 160 + dist/1.3, dur = travel + 320, fr = travel/dur;
+      const kf = nodes.map(nd=>({transform:tf(nd.x,nd.y,nd.rot), opacity:1, offset:dist? nd.dist/dist*fr : 0}));
+      kf.push({transform:tf(end.x,end.y,end.rot+200,.05), opacity:0, offset:1});
+      inner.animate(kf,{duration:dur, easing:'cubic-bezier(.4,0,.6,1)', fill:'forwards'}).onfinish = () => t.el.remove();
+      sfx.pit(travel/1000*.9); turnSounds(dist,travel,null);
+    } else if (res.end==='dock'){
+      const [dq,dr]=res.at; t.q=dq; t.r=dr; t.d=lastD; tiles.set(key(dq,dr), t);
+      const dur = 200 + dist/1.4;
+      const kf = nodes.map(nd=>({transform:tf(nd.x,nd.y,nd.rot), offset:dist? nd.dist/dist : 0}));
+      const a = inner.animate(kf,{duration:dur, easing:'cubic-bezier('+EASE_STOP.join(',')+')', fill:'forwards'});
+      sfx.dock(dur/1000*.85); turnSounds(dist,dur,EASE_STOP);
+      a.onfinish = () => { a.cancel(); placeEl(t.el,dq,dr); inner.innerHTML=tileSVG(t.d); t.el.classList.remove('moving');
+        inner.firstChild.animate([{transform:'scale(1.1,.9)'},{transform:'scale(.96,1.04)'},{transform:'scale(1)'}],{duration:240,easing:'ease-out'}); };
+    } else {
+      // blocked by a tile/stone/rotator, or crashing into glass
+      combo=0; tiles.set(k, t);
+      const isGlass = res.end==='glass';
+      const bump = step*.2, reach = dist + bump, outMs = 90 + reach*1.1, total = outMs + 340;
+      const fwd = nodes.map(nd=>({transform:tf(nd.x,nd.y,nd.rot), offset:(nd.dist/reach)*(outMs/total)}));
+      fwd.push({transform:tf(end.x+ux*bump,end.y+uy*bump,end.rot), offset:outMs/total, easing:'cubic-bezier(.2,1.3,.4,1)'});
+      const back = nodes.slice(0,-1).reverse().map(nd=>({transform:tf(nd.x,nd.y,nd.rot), offset:outMs/total + (1-nd.dist/Math.max(dist,1))*(340/total)*.999}));
+      back.push({transform:tf(0,0,0), offset:1});
+      const kf=[...fwd, ...back]; for(let i=1;i<kf.length;i++) if (kf[i].offset<kf[i-1].offset) kf[i].offset=kf[i-1].offset;
+      inner.animate(kf,{duration:total});
+      if (!isGlass) inner.firstChild.animate([{filter:'brightness(1)'},{filter:'brightness(1.5) saturate(.4)',offset:outMs/total},{filter:'brightness(1)'}],{duration:total});
+      turnSounds(reach,outMs,null);
+      if (res.at){
+        const bk=key(...res.at);
+        if (isGlass) shatterGlass(bk, outMs-20);
+        else { const b = tiles.get(bk) || fixed.get(bk); if (b) b.el.firstChild.animate([{transform:'translate(0,0)'},{transform:'translate('+ux*step*.1+'px,'+uy*step*.1+'px)'},{transform:'translate(0,0)'}],{duration:260,delay:outMs,easing:'ease-out'}); }
+      }
+      setTimeout(()=>t.el.classList.remove('moving'), total);
+      if (!isGlass){
+        sfx.block(outMs/1000); misses++;
+        if (!save.relaxed){
+          hearts--; setTimeout(()=>heartsUI(true), outMs);
+          if (hearts<=0){ done=true; setTimeout(fail, outMs+380); return; }
+        }
+      }
+    }
+    afterMove();
+  }
+
+  function turnRotator(f){
+    sfx.rot();
+    const knob=f.el.querySelector('.knob');
+    if (knob) knob.animate([{transform:'rotate(0deg)'},{transform:'rotate(60deg)'}],{duration:240,easing:'cubic-bezier(.3,1.4,.5,1)'});
+    DIRS.forEach(([a,b])=>{
+      const k=key(f.q+a,f.r+b), t=tiles.get(k); if (!t || t.el.classList.contains('moving')) return;
+      t.d=(t.d+5)%6;                                   // one notch clockwise on screen
+      const inner=t.el.firstChild; inner.getAnimations().forEach(x=>x.cancel());
+      const an=inner.animate([{transform:'rotate(-60deg)'},{transform:'rotate(0deg)'}],{duration:240,easing:'cubic-bezier(.3,1.4,.5,1)'});
+      inner.innerHTML=tileSVG(t.d);   // new arrow + its color; the animation swings it from the old angle
+    });
+    afterMove();
+  }
+
+  function cellFromPoint(px,py){
+    const x=(px-cx)/size, y=(py-cy)/size;
+    let q=(SQ3/3*x - y/3), r=(2/3*y), s=-q-r;
+    let rq=Math.round(q), rr=Math.round(r), rs=Math.round(s);
+    const dq=Math.abs(rq-q), dr=Math.abs(rr-r), ds=Math.abs(rs-s);
+    if (dq>dr && dq>ds) rq=-rr-rs; else if (dr>ds) rr=-rq-rs;
+    return [rq,rr];
+  }
+  function tapAt(px,py){
+    if (done) return;
+    const [q,r]=cellFromPoint(px,py), k=key(q,r);
+    const f=fixed.get(k);
+    if (f){ if (f.type==='rot') return turnRotator(f); f.el.firstChild.animate([{transform:'scale(1)'},{transform:'scale(.94)'},{transform:'scale(1)'}],{duration:180}); return; }
+    if (tiles.has(k)) moveTile(k);
+  }
+
+  /* press and hold: show the route the tile would take, ignoring other tiles */
+  function showPreview(q,r){
+    const t=tiles.get(key(q,r)); if (!t) return false;
+    const res=trace(t.q,t.r,t.d,L.R,(x,y)=>{ const f=fixed.get(key(x,y)); return f ? (f.type==='glass'?3:1) : 0; },featAt,false);
+    const pts=res.pts.map(p=>pxOf(p[0],p[1]));
+    if (res.end==='exit'){ const lp=pts[pts.length-1]; const a=ANG[res.pts[res.pts.length-1][2]]*Math.PI/180; pts[pts.length-1]=[lp[0]-Math.cos(a)*size*.6, lp[1]-Math.sin(a)*size*.6]; }
+    const endMark = res.end==='exit' ? 'out' : res.end;
+    const [ex,ey]=pts[pts.length-1];
+    const label = {out:'Leaves the board', pit:'Destroyed in the pit', dock:'Stops in the dock', glass:'Breaks the glass', blocked:'Hits something'}[endMark];
+    $('preview').innerHTML='<polyline class="route" points="'+pts.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ')+'"/><circle class="route-end '+endMark+'" cx="'+ex.toFixed(1)+'" cy="'+ey.toFixed(1)+'" r="'+(size*.22).toFixed(1)+'"/>';
+    $('tip').textContent=label; $('tip').classList.add('live');
+    return true;
+  }
+  function hidePreview(){ const p=$('preview'); if (p) p.innerHTML=''; $('tip').classList.remove('live'); if (L) $('tip').textContent = L.tipShown ? ({1:'Tap a tile. It slides the way its arrow points if the lane is clear.',2:'Blocked tiles bump back and cost a heart. Clear the whole board.',3:'Each direction has its own color. Press and hold a tile to see its route.'}[L.n]||'') : ''; }
+
+  function starsFor(){ return save.relaxed ? (misses===0?3:misses<=2?2:1) : hearts; }
+  function starRow(n, el){ el.innerHTML=[0,1,2].map(i=>'<svg class="'+(i<n?'on':'')+'" style="animation-delay:'+(i*.12+.1)+'s"><use href="#star" fill="'+(i<n?'#f6b84b':'rgba(255,255,255,.1)')+'" stroke="'+(i<n?'#ffd98c':'rgba(255,255,255,.12)')+'"/></svg>').join(''); }
+  function win(){
+    sfx.win();
+    const st=Math.max(1,starsFor()), n=L.n;
+    save.stars[n]=Math.max(save.stars[n]||0, st); save.max=Math.max(save.max, n+1); persist();
+    $('winTitle').textContent = st===3 ? 'Flawless' : 'Level '+n+' cleared';
+    starRow(st, $('winStars'));
+    $('winSub').textContent = misses===0 ? 'No blocked taps.' : misses===1 ? '1 blocked tap.' : misses+' blocked taps.';
+    show('vWin');
+  }
+  function fail(){ sfx.fail(); $('board').classList.remove('shake'); void $('board').offsetWidth; $('board').classList.add('shake'); setTimeout(()=>show('vFail'),300); }
+  function show(id){ $(id).hidden=false; }
+  function hide(id){ $(id).hidden=true; }
+
+  let down=null;
+  const stage=$('stage');
+  const boardXY = e => { const b=$('board').getBoundingClientRect(); return [e.clientX-b.left, e.clientY-b.top]; };
+  stage.addEventListener('pointerdown', e=>{
+    audio();
+    const [px,py]=boardXY(e);
+    down={x:e.clientX,y:e.clientY,id:e.pointerId,held:false,cell:cellFromPoint(px,py)};
+    const me=down;
+    me.timer=setTimeout(()=>{ if (down===me && !done && showPreview(...me.cell)) me.held=true; }, 380);
+  });
+  const endPress = e=>{
+    if (!down || down.id!==e.pointerId) return;
+    const me=down; down=null; clearTimeout(me.timer);
+    if (me.held){ hidePreview(); return; }
+    if (e.type!=='pointerup') return;
+    if (Math.hypot(e.clientX-me.x, e.clientY-me.y)>14) return;
+    tapAt(...boardXY(e));
+  };
+  stage.addEventListener('pointerup', endPress);
+  stage.addEventListener('pointercancel', endPress);
+  stage.addEventListener('contextmenu', e=>e.preventDefault());
+  document.addEventListener('gesturestart', e=>e.preventDefault());
+  document.addEventListener('dblclick', e=>e.preventDefault(), {passive:false});
+
+  $('bRestart').onclick = ()=>load(L.n);
+  $('bHint').onclick = ()=>{
+    if (done) return;
+    // best first: a tile that leaves or drops in a pit, then a glass break, then a dock stop that leads out, then a rotator
+    let best=null; const consider=(el,r)=>{ if (!best || r<best.r || (r===best.r && Math.random()<.35)) best={el,r}; };
+    for (const [k,t] of [...tiles]){
+      tiles.delete(k);
+      const tr=trace(t.q,t.r,t.d,L.R,cellAt,featAt,false);
+      if (tr.end==='exit'||tr.end==='pit') consider(t.el,0);
+      else if (tr.end==='glass') consider(t.el,1);
+      else if (tr.end==='dock'){ const [dq,dr]=tr.at; const dk=key(dq,dr); tiles.set(dk,{}); const on=trace(dq,dr,tr.pts[tr.pts.length-1][2],L.R,(x,y)=>x===dq&&y===dr?0:cellAt(x,y),featAt,false).end; tiles.delete(dk); consider(t.el, on==='exit'||on==='pit'?2:4); }
+      tiles.set(k,t);
+    }
+    for (const f of fixed.values()) if (f.type==='rot' && DIRS.some(([a,b])=>tiles.has(key(f.q+a,f.r+b)))) consider(f.el,3);
+    if (!best) return;
+    const el=best.el;
+    el.classList.remove('hint'); void el.offsetWidth; el.classList.add('hint');
+    setTimeout(()=>el.classList.remove('hint'), 3100);
+  };
+  $('bNext').onclick = ()=>{ hide('vWin'); load(L.n+1); };
+  $('bReplay').onclick = ()=>{ hide('vWin'); load(L.n); };
+  $('bRetry').onclick = ()=>{ hide('vFail'); load(L.n); };
+  $('bStuck').onclick = ()=>{ hide('vStuck'); load(L.n); };
+  $('bIntro').onclick = ()=>hide('vIntro');
+  $('bLevels').onclick = ()=>{
+    const top=Math.max(save.max, L.n);
+    let h=''; for(let i=1;i<=top;i++){ const s=save.stars[i]||0; h+='<button type="button" class="lv'+(i===L.n?' cur':'')+'" data-l="'+i+'">'+i+'<small>'+'★'.repeat(s)+'</small></button>'; }
+    $('lvGrid').innerHTML=h; show('vLevels');
+    const cur=$('lvGrid').querySelector('.cur'); if (cur) cur.scrollIntoView({block:'center'});
+  };
+  $('lvGrid').onclick = e=>{ const b=e.target.closest('[data-l]'); if(!b) return; hide('vLevels'); load(+b.dataset.l); };
+  $('bLvClose').onclick = ()=>hide('vLevels');
+  const syncSw=()=>{ $('swSound').setAttribute('aria-checked', save.sound); $('swRelax').setAttribute('aria-checked', save.relaxed); };
+  $('bSettings').onclick = ()=>{ syncSw(); $('bReset').textContent='Reset progress'; show('vSettings'); };
+  $('swSound').onclick = ()=>{ save.sound=!save.sound; persist(); syncSw(); if(save.sound) sfx.pop(3); };
+  $('swRelax').onclick = ()=>{ save.relaxed=!save.relaxed; persist(); syncSw(); hearts=3; heartsUI(false); };
+  $('bSetClose').onclick = ()=>hide('vSettings');
+  $('bReset').onclick = ()=>{
+    const b=$('bReset');
+    if (b.textContent!=='Tap again to erase all progress'){ b.textContent='Tap again to erase all progress'; return; }
+    save={level:1,max:1,stars:{},sound:save.sound,relaxed:save.relaxed,seen:{},ver:3}; persist(); hide('vSettings'); load(1);
+  };
+  document.querySelectorAll('.veil').forEach(v=>v.addEventListener('click', e=>{ if(e.target===v && (v.id==='vLevels'||v.id==='vSettings')) hide(v.id); }));
+
+  let rz; addEventListener('resize', ()=>{ clearTimeout(rz); rz=setTimeout(()=>L&&layout(), 60); });
+  load(Math.min(save.level||1, save.max||1));
+
+  if (window.SLIPCOMB_PWA && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
+})();
+</script>
+
+</html>
