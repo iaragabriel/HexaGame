@@ -477,7 +477,25 @@ function trace(q,r,d,R,cellAt,featAt,dockAsFloor){
   }
   return endAt('blocked', {at:null});
 }
+/* From level 30 each board has a theme: stones plus one or two mechanics (three on every 10th level),
+   with a small number of each, so features stay special instead of covering the board. */
+const THEME_MECHS = ['arrows','rotators','pits','holes','crumble','carousels','docks','portals'];
+const THEME_MAX = {arrows:3, rotators:2, pits:1, holes:1, crumble:3, carousels:1, docks:2, portals:1};
 function params(n){
+  const P = paramsBase(n);
+  if (n<30) return P;
+  // walk a shuffled order of the mechanics, eight levels per lap, so consecutive levels feature different ones
+  const lap = shuffle(THEME_MECHS.slice(), mulberry32(Math.floor(n/8)*9973+17)), i = n%8;
+  const rng = mulberry32((Math.imul(n, 2654435761) ^ 0x7A3D) >>> 0); rng(); rng();
+  const k = n%10===0 ? 3 : 2;
+  const pick = [lap[i], lap[(i+3)%8], lap[(i+5)%8]].slice(0, k);
+  THEME_MECHS.forEach(m=>{ P[m] = pick.includes(m) ? Math.min(Math.max(P[m],1), THEME_MAX[m] + (k===1 && m!=='pits' && m!=='holes' ? 1 : 0)) : 0; });
+  P.stones = P.R>=5 ? 6 : P.R>=4 ? 5 : 4;
+  P.bias = Math.min(.95, P.bias + .1);
+  P.theme = pick;
+  return P;
+}
+function paramsBase(n){
   let R = n<=2 ? 1 : n<=7 ? 2 : n<=19 ? 3 : n<=39 ? 4 : 5;
   if (n>40 && n%5===0) R = 4;
   const f = (start, max, every) => n<start ? 0 : Math.min(max, 1 + Math.floor((n-start)/every));
@@ -526,7 +544,7 @@ function solve(B){
 }
 function generate(n, noScramble, salt, opts){
   const rng = mulberry32((Math.imul(n, 2654435761) ^ 0x2545F491 ^ Math.imul(salt||0, 0x9E3779B1)) >>> 0);
-  const P = Object.assign(params(n), opts||{}), R = P.R;
+  const P = Object.assign((opts && opts.legacy) ? paramsBase(n) : params(n), opts||{}), R = P.R;
   const shape = new Set();
   for (let q=-R;q<=R;q++) for (let r=-R;r<=R;r++) if (hexDist(q,r)<=R) shape.add(key(q,r));
   if (n>=4 && R>=2){
@@ -833,7 +851,7 @@ function generate(n, noScramble, salt, opts){
     if (spec.kind==='level'){ save.level=n; persist(); }
     // showcase puzzles: small boards picked by search for a long chain of moves, with a proven best move count
     const sc = spec.kind==='level' ? SHOWCASE[n] : null;
-    const g = sc ? generate(n, false, sc.salt, {R:sc.R, slack:0, bias:.95, maxTiles:sc.mt||0}) : generate(n, false, spec.salt||0);
+    const g = sc ? generate(n, false, sc.salt, {R:sc.R, slack:0, bias:.95, maxTiles:sc.mt||0, legacy:true}) : generate(n, false, spec.salt||0);
     mode.par = sc ? sc.opt : g.par; mode.showcase = !!sc;
     mode.free = spec.kind==='zen' || spec.kind==='rush';
     mode.limit = mode.free ? Infinity : spec.kind==='chal' ? g.par : g.par + (spec.kind==='daily' ? 2 : slackFor(n));
