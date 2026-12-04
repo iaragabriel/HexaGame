@@ -90,11 +90,49 @@ button:focus-visible{outline:2px solid var(--honey);outline-offset:3px;border-ra
 .stars{display:flex;justify-content:center;gap:10px;margin:6px 0 18px}
 .stars svg{width:46px;height:46px}
 .stars .on{animation:pop .4s cubic-bezier(.34,1.56,.64,1) both}
-.btn{display:block;width:100%;padding:15px 18px;border-radius:18px;background:var(--honey);color:#2b1a00;font-size:18px;font-weight:800;transition:transform .12s}
-.btn:active{transform:scale(.96)}
-.btn.ghost{background:transparent;color:var(--text);border:1px solid var(--line);margin-top:10px}
+.btn{display:block;width:100%;padding:15px 18px;border-radius:18px;background:linear-gradient(#ffd27a,var(--honey));color:#2b1a00;font-size:18px;font-weight:800;transition:transform .12s, box-shadow .12s;box-shadow:0 5px 0 #b07a1e,0 10px 18px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.55)}
+.btn:active{transform:translateY(4px);box-shadow:0 1px 0 #b07a1e,0 3px 8px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.55)}
+.btn.ghost{background:linear-gradient(rgba(255,255,255,.1),rgba(255,255,255,.04));color:var(--text);border:1px solid rgba(214,238,236,.18);box-shadow:0 4px 0 rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.1)}
+.btn.ghost:active{box-shadow:0 1px 0 rgba(0,0,0,.35)}
+.card .btn + .btn{margin-top:16px}
+.card .btn{margin-bottom:2px}
+.home{position:absolute;inset:0;z-index:15;overflow:auto;padding:max(14px, env(safe-area-inset-top,0px)) max(16px, env(safe-area-inset-right,0px)) max(20px, env(safe-area-inset-bottom,0px)) max(16px, env(safe-area-inset-left,0px));background:radial-gradient(120% 75% at 50% 25%, var(--ink-2) 0%, var(--ink) 72%);background-color:var(--ink);display:flex;flex-direction:column;gap:14px;max-width:640px;margin:0 auto;-webkit-overflow-scrolling:touch}
+.home > *{flex-shrink:0}
+.home .htop{display:flex;align-items:flex-end;justify-content:space-between}
+.home .htitle{font-size:34px;font-weight:900;letter-spacing:.02em}
+.home .hhoney{font-weight:800;color:var(--honey);font-size:16px;padding:6px 12px;border-radius:14px;background:rgba(246,184,75,.12)}
+.home .pbar{position:relative;top:0;height:26px}
+.home .pbar span{line-height:24px;font-size:13px}
+.home .hstats{display:flex;gap:8px}
+.home .hstats div{flex:1;padding:10px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid var(--line);text-align:center;font-size:12px;color:var(--muted)}
+.home .hstats b{display:block;font-size:20px;color:var(--text)}
+.home h3{margin:6px 0 0;font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.home .tlist{gap:12px}
+.home .trow{box-shadow:0 4px 0 rgba(0,0,0,.3);background:linear-gradient(rgba(255,255,255,.08),rgba(255,255,255,.03))}
+.home .trow:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.3)}
 .btn.warn{background:transparent;color:var(--danger);border:1px solid rgba(255,111,111,.35);margin-top:10px}
 .grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:12px 0 16px}
+.shoph{margin:16px 0 8px;font-size:14px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);text-align:left}
+.trow .swatch{display:flex;flex-direction:row;gap:3px;flex:none;width:auto}
+.swatch i{width:14px;height:16px;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
+.swatch.th i{width:22px;height:22px;border-radius:7px;clip-path:none;border:1px solid var(--line)}
+.trow .own{flex:none;font-size:12px;font-weight:800;color:var(--muted);padding:7px 4px}
+.trow.cur{border-color:var(--honey);background:rgba(246,184,75,.1)}
+.comb{margin:10px 0 16px;display:flex;flex-direction:column;align-items:center}
+.comb .crow{display:flex;gap:4px;margin-top:-11px}
+.comb .crow:first-child{margin-top:0}
+.comb .crow.odd{transform:translateX(26px)}
+.comb .lv{width:48px;height:55px;aspect-ratio:auto;border:0;border-radius:0;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:rgba(255,255,255,.06);position:relative;overflow:hidden;font-size:15px;padding:0}
+.comb .lv b{position:relative;z-index:1}
+.comb .lv small{position:relative;z-index:1;font-size:8px}
+.comb .lv .fill{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(#ffd774,#e9a227);opacity:.9}
+.comb .lv.s3 b{color:#3a2405}
+.comb .lv.s3 small{color:#3a2405}
+.comb .lv.cur{background:rgba(246,184,75,.25);box-shadow:none;outline:0}
+.comb .lv.cur::after{content:"";position:absolute;inset:3px;clip-path:inherit;border:0;background:none;box-shadow:inset 0 0 0 3px var(--honey)}
+.comb .lv.lock{opacity:.35}
+.comb .lv.show b::before{content:"\2726 ";color:var(--honey);font-size:10px}
+.combinfo{font-size:13px;color:var(--muted);margin:0}
 .lv{aspect-ratio:1;max-width:100%;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:800;font-size:17px;font-variant-numeric:tabular-nums}
 .lv small{font-size:9px;letter-spacing:1px;color:var(--honey);min-height:11px}
 .lv.cur{border-color:var(--honey);background:rgba(246,184,75,.12)}
@@ -149,6 +187,11 @@ button:focus-visible{outline:2px solid var(--honey);outline-offset:3px;border-ra
 .tray .slot{width:30px;height:34px;display:flex;align-items:center;justify-content:center;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:rgba(255,255,255,.07);font-weight:800;font-size:16px;color:#2b1a00}
 .tray .slot.on{background:#f3e2c0}
 .tray .slot.pop{animation:pop .3s cubic-bezier(.34,1.56,.64,1)}
+.tray .slot.pre{background:#f7d98f}
+.tray .slot.w{background:linear-gradient(#ffe48a,#f3b53c);box-shadow:inset 0 -3px 0 rgba(120,70,0,.35)}
+.tray .slot.w.pop,.tray .slot.wnew{animation:wordPop .5s cubic-bezier(.34,1.56,.64,1)}
+@keyframes wordPop{0%{transform:scale(1)}40%{transform:scale(1.25) translateY(-4px)}100%{transform:scale(1)}}
+.spellnote{position:absolute;left:0;right:0;bottom:68px;text-align:center;font-size:13px;font-weight:700;color:var(--honey);pointer-events:none;min-height:16px}
 .armed{position:absolute;left:0;right:0;top:4px;margin:0 auto;width:max-content;max-width:100%;display:flex;align-items:center;gap:8px;padding:8px 14px;border-radius:99px;background:var(--honey);color:#2b1a00;font-size:14px;font-weight:700;z-index:8;box-shadow:0 8px 20px rgba(0,0,0,.35)}
 .armed b{opacity:.7;margin-left:4px}
 .armed .ticon{width:20px;height:20px}
@@ -202,10 +245,14 @@ button:focus-visible{outline:2px solid var(--honey);outline-offset:3px;border-ra
 .letters.comb .lt:nth-child(7){grid-column:4/span 2;grid-row:3}
 .wcur{display:block;width:100%;min-height:44px;margin:4px 0 8px;border-bottom:2px solid var(--line);font-size:26px;font-weight:800;letter-spacing:.12em;color:var(--text)}
 .wcur.shake{animation:shake .38s}
-.wbtns{display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:8px}
+.wbtns{display:grid;grid-template-columns:1fr;gap:8px}
 .wbtns .btn{margin:0;padding:12px 8px;font-size:16px}
 .wscore{margin-top:12px;font-weight:800;font-size:18px;color:var(--honey)}
 .wgoal{color:var(--muted);font-size:13px;margin-top:2px}
+.wsecret{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:6px;font-size:12px;color:var(--muted)}
+.wsecret i{width:16px;height:18px;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:rgba(255,255,255,.12)}
+.wsecret i.on{background:linear-gradient(#fff1b0,#f3b53c);animation:wordPop .5s cubic-bezier(.34,1.56,.64,1)}
+.wfound span.sec{background:rgba(246,184,75,.25);color:var(--honey)}
 .wfound{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:10px 0 4px;max-height:96px;overflow:auto}
 .wfound span{padding:4px 9px;border-radius:99px;background:rgba(255,255,255,.07);font-size:13px;text-transform:uppercase;letter-spacing:.04em}
 .wfound b{color:var(--honey);margin-left:3px}
@@ -250,6 +297,15 @@ button:focus-visible{outline:2px solid var(--honey);outline-offset:3px;border-ra
 </svg>
 
 <div class="app">
+  <section class="home" id="home" hidden>
+    <div class="htop"><div><div class="mark">Slipcomb</div><div class="htitle">Home</div></div><span class="hhoney" id="hHoney">0 honey</span></div>
+    <div class="pbar" id="hbar"><i id="hfill"></i><span id="htext"></span></div>
+    <button class="btn" id="hContinue" type="button">Continue</button>
+    <div class="hstats" id="hStats"></div>
+    <button class="btn ghost" id="hLevels" type="button">Level map</button>
+    <h3>Games</h3>
+    <div class="tlist" id="homeList"></div>
+  </section>
   <header class="top">
     <div class="brand"><span class="mark">Slipcomb</span><span class="lvl" id="lvl">Level 1</span></div>
     <div class="hearts" id="hearts" aria-live="polite"></div>
@@ -262,6 +318,7 @@ button:focus-visible{outline:2px solid var(--honey);outline-offset:3px;border-ra
     </div>
     <p class="tip" id="tip"></p>
     <div class="tray" id="tray" hidden></div>
+    <div class="spellnote" id="spellNote"></div>
     <button class="armed" id="armed" type="button" hidden></button>
     <div class="toast" id="toast" hidden></div>
   </main>
@@ -269,7 +326,7 @@ button:focus-visible{outline:2px solid var(--honey);outline-offset:3px;border-ra
     <button class="tool" id="bLevels" type="button" aria-label="Levels"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg>Levels</button>
     <button class="tool" id="bRestart" type="button" aria-label="Restart level"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v5h5"/></svg>Restart</button>
     <button class="tool" id="bTools" type="button" aria-label="Tools"><svg viewBox="0 0 24 24"><path d="M14 4l6 6-3 3-6-6z"/><path d="M12.5 8.5L4 17l3 3 8.5-8.5"/></svg>Tools<i class="count" id="toolCount"></i></button>
-    <button class="tool" id="bGames" type="button" aria-label="Games"><svg viewBox="0 0 24 24"><path d="M12 3l7.8 4.5v9L12 21l-7.8-4.5v-9z"/><path d="M9 10.5h6M12 8v5"/></svg>Games</button>
+    <button class="tool" id="bGames" type="button" aria-label="Home"><svg viewBox="0 0 24 24"><path d="M12 3l7.8 4.5v9L12 21l-7.8-4.5v-9z"/><path d="M9 10.5h6M12 8v5"/></svg>Home</button>
     <button class="tool" id="bSettings" type="button" aria-label="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</button>
   </nav>
 </div>
@@ -278,9 +335,10 @@ button:focus-visible{outline:2px solid var(--honey);outline-offset:3px;border-ra
   <h2 id="winTitle">Level cleared</h2>
   <div class="stars" id="winStars"></div>
   <p id="winSub"></p>
-  <button class="btn" id="bWords" type="button" hidden>Spell words now (or later in Games)</button>
   <button class="btn" id="bNext" type="button">Next level</button>
+  <button class="btn ghost" id="bWords" type="button" hidden>Spell your letters (or later from Home)</button>
   <button class="btn ghost" id="bReplay" type="button">Play again</button>
+  <button class="btn ghost" id="bHome" type="button">Home</button>
 </div></div>
 
 <div class="veil" id="vFail" hidden><div class="card">
@@ -323,9 +381,10 @@ button:focus-visible{outline:2px solid var(--honey);outline-offset:3px;border-ra
   <p id="wSub"></p>
   <button class="wcur" id="wCur" type="button" aria-label="Remove last letter">&nbsp;</button>
   <div class="letters" id="wLetters"></div>
-  <div class="wbtns"><button class="btn ghost" id="wClear" type="button">Clear</button><button class="btn ghost" id="wShuffle" type="button">Shuffle</button><button class="btn" id="wEnter" type="button">Enter</button></div>
+  <div class="wbtns"><button class="btn ghost" id="wShuffle" type="button">Shuffle</button></div>
   <div class="wscore" id="wScore"></div>
   <div class="wgoal" id="wGoal"></div>
+  <div class="wsecret" id="wSecret" hidden></div>
   <div class="wfound" id="wFound"></div>
   <button class="btn ghost" id="wDone" type="button">Done</button>
 </div></div>
@@ -337,8 +396,19 @@ button:focus-visible{outline:2px solid var(--honey);outline-offset:3px;border-ra
   <div class="rlist" id="rewList"></div>
 </div></div>
 
+<div class="veil" id="vShop" hidden><div class="card">
+  <h2>Style shop</h2>
+  <p>Spend honey on looks. You have <span class="honeybal" id="shopBal">0</span> honey.</p>
+  <h3 class="shoph">Tile sets</h3>
+  <div class="tlist" id="shopTiles"></div>
+  <h3 class="shoph">Board themes</h3>
+  <div class="tlist" id="shopThemes"></div>
+  <button class="btn ghost" id="bShopClose" type="button">Close</button>
+</div></div>
+
 <div class="veil" id="vLevels" hidden><div class="card">
   <h2>Levels</h2>
+  <p class="combinfo" id="lvInfo"></p>
   <div class="grid" id="lvGrid"></div>
   <button class="btn ghost" id="bLvClose" type="button">Close</button>
 </div></div>
@@ -369,6 +439,14 @@ const MECH = {stones:8, arrows:10, rotators:12, pits:14, holes:16, crumble:18, c
 const carCells = (q,r,p,o) => { const st=6/p, out=[]; for (let i=0;i<p;i++){ const j=((o - i*st)%6+6)%6; out.push([q+DIRS[j][0], r+DIRS[j][1]]); } return out; };
 // gate levels: harder special boards with colored exit gates on the rim, worth double rewards
 const isGateLevel = n => n>=34 && n%10===4;
+/* Showcase boards, found offline by exact search (exact.js / showsearch.js). opt is the proven minimum number of moves.
+   They depend on generate() staying the same: re-run the search after changing the generator. */
+const SHOWCASE = {
+  9:{salt:131,R:2,opt:10}, 11:{salt:109,R:2,opt:11}, 13:{salt:189,R:2,opt:16},
+  15:{salt:58,R:3,mt:13,opt:15}, 17:{salt:188,R:3,mt:13,opt:15}, 19:{salt:166,R:3,mt:13,opt:15},
+  21:{salt:99,R:2,opt:17}, 23:{salt:40,R:3,mt:11,opt:16}, 25:{salt:12,R:3,mt:11,opt:15},
+  44:{salt:11,R:3,mt:11,opt:15},
+};
 function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 function shuffle(a,rng){for(let i=a.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 /* Follow a sliding tile.
@@ -446,9 +524,9 @@ function solve(B){
   }
   return {ok:tiles.size===0, used, moves, order};
 }
-function generate(n, noScramble, salt){
+function generate(n, noScramble, salt, opts){
   const rng = mulberry32((Math.imul(n, 2654435761) ^ 0x2545F491 ^ Math.imul(salt||0, 0x9E3779B1)) >>> 0);
-  const P = params(n), R = P.R;
+  const P = Object.assign(params(n), opts||{}), R = P.R;
   const shape = new Set();
   for (let q=-R;q<=R;q++) for (let r=-R;r<=R;r++) if (hexDist(q,r)<=R) shape.add(key(q,r));
   if (n>=4 && R>=2){
@@ -513,6 +591,7 @@ function generate(n, noScramble, salt){
       const tiles = [];
       // Reverse construction: each new tile's route must be clear of everything placed before it.
       for (const [q,r] of shuffle(cells.slice(), rng)){
+        if (P.maxTiles && tiles.length>=P.maxTiles) break;
         const cand = [];
         for (let d=0; d<6; d++){
           const t=trace(q,r,d,shape,cellAt,featAt,true);
@@ -569,7 +648,7 @@ function generate(n, noScramble, salt){
     shiftBy(bestK); rotTaps += bestK; carTurns.push(bestK);
   });
   // each device gets the turns the solution needs, plus a spare or two on easier levels
-  const slack = n<40 ? 2 : n<80 ? 1 : 0;
+  const slack = P.slack!=null ? P.slack : n<40 ? 2 : n<80 ? 1 : 0;
   const rotators = best.rotators.map(([q,r],i)=>[q,r,(noScramble?0:(rotTurns[i]||0))+slack]);
   const carousels = best.carDefs.map(([q,r,pt,o],i)=>[q,r,pt,o,(noScramble?0:(carTurns[i]||0))+slack]);
   return {R, shape:[...shape].map(unkey), stones:best.stones, rotators, carousels, feats:best.feats, tiles:[...tmap.values()], par:best.taps+rotTaps, gates:!!P.gates};
@@ -654,6 +733,8 @@ function generate(n, noScramble, salt){
   function heartsUI(lost){
     const h=$('hearts');
     const left=mode.limit-mode.moves;
+    if (mode.kind==='rush'){ const ms=Math.max(0,rush.end-Date.now()), sec=Math.ceil(ms/1000); h.innerHTML='<span class="mv'+(sec<=10?' low':'')+'">'+Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0')+'</span><span class="mv">'+rush.cleared+' cleared</span>'; return; }
+    if (mode.kind==='zen'){ h.innerHTML='<span class="mv">'+mode.moves+' moves</span>'; return; }
     const mv = save.relaxed && mode.kind!=='chal' ? '<span class="mv">'+mode.moves+' moves</span>' : '<span class="mv'+(left<=2?' low':'')+'">'+left+' left</span>';
     if (mode.kind==='chal'){ h.innerHTML=mv; return; }
     if (save.relaxed){ h.innerHTML=mv; return; }
@@ -695,7 +776,9 @@ function generate(n, noScramble, salt){
   function placeEl(el,q,r){ const tw=SQ3*size, th=2*size; const [x,y]=pxOf(q,r); el.style.width=tw+'px'; el.style.height=th+'px'; el.style.transform='translate('+(x-tw/2)+'px,'+(y-th/2)+'px)'; }
   function layout(){
     const stage=$('stage'), board=$('board');
-    const tipH = (L.tipShown ? 48 : 0) + (mode.letters ? 40 : 0);
+    const tipPx = L.tipShown ? Math.max(24, $('tip').offsetHeight) + 6 : 0;
+    $('tray').style.bottom = (tipPx + 6)+'px'; $('spellNote').style.bottom = (tipPx + 46)+'px';
+    const tipH = Math.max(L.tipShown ? 48 : 0, tipPx) + (mode.letters ? 64 : 0);
     const W=stage.clientWidth, H=stage.clientHeight - tipH - 30;
     let minX=1e9,maxX=-1e9,minY=1e9,maxY=-1e9;
     const cellsForBounds = L.shape.concat([...feats].filter(([k,f])=>f.t==='gate').map(([k])=>unkey(k)));
@@ -748,9 +831,13 @@ function generate(n, noScramble, salt){
     done=false; hearts=3; misses=0; combo=0; tray=[]; if (typeof setArmed==='function') setArmed(null);
     ['vWin','vFail','vStuck','vReward','vWord'].forEach(id=>hide(id));
     if (spec.kind==='level'){ save.level=n; persist(); }
-    const g = generate(n, false, spec.salt||0);
-    mode.par = g.par;
-    mode.limit = spec.kind==='chal' ? g.par : g.par + (spec.kind==='daily' ? 2 : slackFor(n));
+    // showcase puzzles: small boards picked by search for a long chain of moves, with a proven best move count
+    const sc = spec.kind==='level' ? SHOWCASE[n] : null;
+    const g = sc ? generate(n, false, sc.salt, {R:sc.R, slack:0, bias:.95, maxTiles:sc.mt||0}) : generate(n, false, spec.salt||0);
+    mode.par = sc ? sc.opt : g.par; mode.showcase = !!sc;
+    mode.free = spec.kind==='zen' || spec.kind==='rush';
+    mode.limit = mode.free ? Infinity : spec.kind==='chal' ? g.par : g.par + (spec.kind==='daily' ? 2 : slackFor(n));
+    if (spec.kind!=='rush' && rush.timer){ clearInterval(rush.timer); rush.timer=null; }
     L = {n, R:new Set(g.shape.map(([q,r])=>key(q,r))), shape:g.shape};
     tiles = new Map(); fixed = new Map(); feats = new Map(g.feats.map(([q,r,f])=>[key(q,r),f]));
     $('tiles').innerHTML='';
@@ -762,13 +849,14 @@ function generate(n, noScramble, salt){
     crumbs = new Map();
     g.feats.filter(f=>f[2].t==='crumble').forEach(([q,r])=>{ const el=document.createElement('div'); el.className='tile crumb'; el.innerHTML='<div class="in">'+crumbleSVG()+'</div>'; $('tiles').prepend(el); crumbs.set(key(q,r),{q,r,el}); });
     mode.gates = !!g.gates;
-    $('lvl').textContent = (spec.kind==='level' ? 'Level '+n : spec.title) + (g.gates ? ' \u00b7 Gates' : '');
+    $('lvl').textContent = (spec.kind==='level' ? 'Level '+n : spec.title) + (g.gates ? ' \u00b7 Gates' : '') + (sc ? ' \u00b7 Showcase' : '');
     if (spec.kind==='level' && isLetterLevel(n)){ mode.letters=true; assignLetters(n); }
     trayUI(false); if (typeof toolsUI==='function') toolsUI();
     const tip=$('tip');
     tip.textContent = n===1 ? 'Tap a tile. It slides the way its arrow points if the lane is clear. Moves are limited.' : n===4 && spec.kind==='level' ? 'Clear the board within the target number of moves to earn honey. Spend honey on tools.' : n===2 ? 'Blocked tiles bump back and cost a heart. Clear the whole board.' : n===3 ? 'Each direction has its own color. Press and hold a tile to see its route.' : '';
+    if (sc && !tip.textContent) tip.textContent='Showcase puzzle. The best possible is '+sc.opt+' moves. Can you find it?';
     if (spec.kind==='chal' && !tip.textContent) tip.textContent='Clear the board in '+g.par+' moves or fewer. Blocked taps count too.';
-    if (mode.letters && !tip.textContent) tip.textContent='Slide letter tiles off the edge to keep them. Letters that fall into a pit or hole are lost.';
+    if (mode.letters && !tip.textContent) tip.textContent='Letters fill the tray in the order they leave. Spell a word for bonus honey.';
     L.tipShown = !!tip.textContent;
     heartsUI(false);
     layout();
@@ -925,7 +1013,7 @@ function generate(n, noScramble, salt){
     if (done) return;
     if (!tiles.size){ done=true; setTimeout(win, 650); return; }
     heartsUI(false);
-    if ((mode.kind==='chal' || !save.relaxed) && mode.moves>=mode.limit){ done=true; setTimeout(()=>{ $('failTitle').textContent='Out of moves'; $('failText').textContent='Same board, same limit. Plan which tiles open the most room before you tap.'; fail(true); }, 700); return; }
+    if (!mode.free && (mode.kind==='chal' || !save.relaxed) && mode.moves>=mode.limit){ done=true; setTimeout(()=>{ $('failTitle').textContent='Out of moves'; $('failText').textContent='Same board, same limit. Plan which tiles open the most room before you tap.'; fail(true); }, 700); return; }
     // dead end: no tile can move, even after spending the rotators' remaining turns
     const anyMove=()=>[...tiles.entries()].some(([k,t])=>{ tiles.delete(k); const e=trace(t.q,t.r,t.d,L.R,cellAt,featAt,false).end; tiles.set(k,t); return e!=='blocked'; });
     if (anyMove()) return;
@@ -1033,7 +1121,8 @@ function generate(n, noScramble, salt){
       setTimeout(()=>t.el.classList.remove('moving'), total);
       if (!isGlass){
         sfx.block(outMs/1000); misses++;
-        if (!save.relaxed && mode.kind!=='chal'){
+        if (mode.kind==='rush'){ rush.end-=3000; setTimeout(()=>toast('Blocked: \u22123 seconds'), outMs); }
+        if (!save.relaxed && mode.kind!=='chal' && !mode.free){
           hearts--; setTimeout(()=>heartsUI(true), outMs);
           if (hearts<=0){ done=true; setTimeout(fail, outMs+380); return; }
         }
@@ -1130,12 +1219,20 @@ function generate(n, noScramble, salt){
   function win(){
     sfx.win();
     const st=Math.max(1,starsFor()), n=L.n;
-    const gain = ((st===3?25:st===2?15:8) + (mode.active/1000 <= Math.max(30, mode.par*3) ? 10 : 0)) * (mode.gates?2:1);
+    const gain = ((st===3?15:st===2?8:3) + (mode.active/1000 <= Math.max(30, mode.par*3) ? 5 : 0)) * (mode.gates?2:1);
     const afterWin = () => barAdd(gain, ()=>show('vWin'));
     const setKey = mode.letters ? mode.word+'|'+tray.join('') : '';
     $('bWords').hidden = !mode.letters;
     if (mode.letters && !(save.sets||[]).includes(setKey)){ save.sets=(save.sets||[]).concat([setKey]).slice(-30); persist(); }
     $('bReplay').hidden = false;
+    if (mode.kind==='rush'){ rush.cleared++; rush.end+=8000; toast('+8 seconds'); sfx.pop(6); setTimeout(()=>{ if (mode.kind==='rush' && Date.now()<rush.end) nextRush(); }, 350); return; }
+    if (mode.kind==='zen'){
+      save.zen=(save.zen||0)+1; addHoney(1);
+      $('winTitle').textContent='Board cleared'; $('winStars').innerHTML='';
+      $('winSub').textContent='Cleared in '+mode.moves+' moves. Zen boards cleared: '+save.zen+'. +1 honey.';
+      $('bNext').textContent='Next board'; $('bReplay').hidden=true; $('bWords').hidden=true;
+      return show('vWin');
+    }
     if (mode.kind==='daily'){
       save.daily[today()]=1; persist();
       $('winTitle').textContent='Daily board cleared'; starRow(st,$('winStars')); $('winSub').textContent='A new board arrives tomorrow.';
@@ -1153,9 +1250,14 @@ function generate(n, noScramble, salt){
     // honey only for improving on your best result for this level, so replays can't farm it
     const prevBest = first ? 0 : (save.best||{})[n]||0, h = Math.max(0, honeyFor(st)-honeyFor(prevBest)) * (mode.gates?2:1);
     save.best=save.best||{}; save.best[n]=Math.max(prevBest, st); if (h) addHoney(h);
+    // spell-by-sliding bonus, paid only for beating your longest word on this level
+    let spellTxt='';
+    if (mode.letters){ const b=bestRun(tray); save.spell=save.spell||{}; const prevLen=save.spell[n]||0;
+      if (b){ const sh=Math.max(0, SPELL_HONEY(b.w.length)-SPELL_HONEY(prevLen)); save.spell[n]=Math.max(prevLen,b.w.length); persist(); if (sh) addHoney(sh); spellTxt=' Spelled '+b.w.toUpperCase()+(sh?': +'+sh+' honey.':'.'); }
+      else spellTxt=' Clear letters in word order for bonus honey.'; }
     $('winTitle').textContent = st===3 ? 'On target' : 'Level '+n+' cleared';
     starRow(st, $('winStars'));
-    $('winSub').textContent = 'Cleared in '+mode.moves+' moves. Target: '+mode.par+'.' + (h ? ' +'+h+' honey.' : st<3 ? ' Hit the target for 5 honey.' : '');
+    $('winSub').textContent = 'Cleared in '+mode.moves+' moves. '+(mode.showcase ? (mode.moves<=mode.par ? 'That\u2019s the best possible!' : 'Best possible: '+mode.par+'.') : 'Target: '+mode.par+'.') + (h ? ' +'+h+' honey.' : st<3 ? ' Hit the target for 5 honey.' : '') + spellTxt;
     $('bNext').textContent='Next level';
     afterWin();
   }
@@ -1216,16 +1318,25 @@ function generate(n, noScramble, salt){
     if (any) return flash(any.el);
     const el=pick(); if (el) flash(el);
   };
-  $('bNext').onclick = ()=>{ hide('vWin'); if (mode.kind!=='level') load(save.level); else load(L.n+1); };
-  $('bReplay').onclick = ()=>{ hide('vWin'); load(L.n, true, mode.spec); };
+  $('bNext').onclick = ()=>{ hide('vWin'); if (mode.kind==='zen') startZen(); else if (mode.kind!=='level') load(save.level); else load(L.n+1); };
+  $('bHome').onclick = ()=>{ hide('vWin'); if (mode.kind==='level') load(save.max>L.n ? L.n+1 : L.n, false); showHome(); };
+  $('bReplay').onclick = ()=>{ hide('vWin'); if (mode.kind==='rush') startRush(); else load(L.n, true, mode.spec); };
   $('bRetry').onclick = ()=>{ hide('vFail'); load(L.n, true, mode.spec); };
   $('bStuck').onclick = ()=>{ hide('vStuck'); load(L.n, true, mode.spec); };
   $('bWords').onclick = ()=>{ hide('vWin'); $('bWords').hidden=true; trayRound(()=>show('vWin'), mode.word+'|'+tray.join('')); tray=[]; };
   $('bIntro').onclick = ()=>{ hide('vIntro'); $('introKind').textContent='New on this level'; const t=introThen; introThen=null; if (t) t(); };
   $('bLevels').onclick = ()=>{
     const top=Math.max(save.max, L.n);
-    let h=''; for(let i=1;i<=top;i++){ const s=save.stars[i]||0; h+='<button type="button" class="lv'+(i===L.n?' cur':'')+'" data-l="'+i+'">'+i+'<small>'+'★'.repeat(s)+'</small></button>'; }
-    $('lvGrid').innerHTML=h; show('vLevels');
+    // a honeycomb that fills with honey as you earn stars; the next few locked cells show what's ahead
+    const last=Math.ceil((top+5)/5)*5; let h='', earned=0;
+    for (let row=0; row*5<last; row++){
+      h+='<div class="crow'+(row%2?' odd':'')+'">';
+      for (let i=row*5+1;i<=row*5+5;i++){ const s=save.stars[i]||0; earned+=s; const lock=i>top;
+        h+='<button type="button" class="lv s'+s+(i===L.n?' cur':'')+(lock?' lock':'')+(SHOWCASE[i]?' show':'')+'"'+(lock?' disabled':' data-l="'+i+'"')+'><span class="fill" style="height:'+(s/3*100).toFixed(0)+'%"></span><b>'+i+'</b><small>'+'\u2605'.repeat(s)+'</small></button>'; }
+      h+='</div>';
+    }
+    $('lvGrid').className='comb'; $('lvGrid').innerHTML=h; $('lvInfo').textContent=earned+' of '+(top*3)+' stars \u00b7 \u2726 marks a showcase puzzle';
+    show('vLevels');
     const cur=$('lvGrid').querySelector('.cur'); if (cur) cur.scrollIntoView({block:'center'});
   };
   $('lvGrid').onclick = e=>{ const b=e.target.closest('[data-l]'); if(!b) return; hide('vLevels'); load(+b.dataset.l); };
@@ -1240,7 +1351,7 @@ function generate(n, noScramble, salt){
     if (b.textContent!=='Tap again to erase all progress'){ b.textContent='Tap again to erase all progress'; return; }
     save={level:1,max:1,stars:{},sound:save.sound,relaxed:save.relaxed,seen:{},ver:3,tools:{hammer:1,nudge:1,bridge:1,heart:1,peek:1},honey:0,eco:1,daily:{},chal:1}; persist(); hide('vSettings'); load(1);
   };
-  document.querySelectorAll('.veil').forEach(v=>v.addEventListener('click', e=>{ if(e.target===v && ['vLevels','vSettings','vTools','vGames'].includes(v.id)) hide(v.id); }));
+  document.querySelectorAll('.veil').forEach(v=>v.addEventListener('click', e=>{ if(e.target===v && ['vLevels','vSettings','vTools','vGames','vShop'].includes(v.id)) hide(v.id); }));
 
 
   /* ================= TOOLS, LETTERS, WORD GAMES, DAILY BOARD, MOVE CHALLENGES ================= */
@@ -1268,14 +1379,14 @@ function generate(n, noScramble, salt){
   if (!save.chal) save.chal = 1;
 
   /* ---------- prize bar: fill it within the time limit to win a tool bundle ---------- */
-  const BAR_GOAL=100, BAR_TIME=15*60*1000;
+  const BAR_GOAL=200, BAR_TIME=20*60*1000;   // slowed down per Iara: tools should feel earned
   if (!save.bar) save.bar={pts:0, left:BAR_TIME};
   const fmt = ms => { const s=Math.max(0,Math.ceil(ms/1000)); return Math.floor(s/60)+':'+String(s%60).padStart(2,'0'); };
   function barUI(){
     $('pfill').style.width = Math.min(100, save.bar.pts/BAR_GOAL*100)+'%';
     $('ptext').textContent = 'Prize '+save.bar.pts+' / '+BAR_GOAL + (save.bar.pts>0 ? ' \u00b7 '+fmt(save.bar.left)+' left' : ' \u00b7 clock starts with your first clear');
   }
-  const playing = () => L && !done && document.visibilityState==='visible' && ![...document.querySelectorAll('.veil')].some(v=>!v.hidden);
+  const playing = () => L && !done && $('home').hidden && document.visibilityState==='visible' && ![...document.querySelectorAll('.veil')].some(v=>!v.hidden);
   let tickN=0;
   setInterval(()=>{
     if (!playing()) return;
@@ -1491,14 +1602,33 @@ function generate(n, noScramble, salt){
     const pool=all.filter(safe).concat(all.filter(t=>!safe(t))).slice(0, letters.length);
     pool.forEach((t,i)=>{ t.letter=letters[i]; t.el.firstChild.innerHTML=tileSVG(t.d,t.letter); });
   }
-  function trayUI(pop){
+  /* Spell by sliding: the order letters leave the board is the order they land in the tray.
+     A run of tray letters that spells a word pays bonus honey at the end of the level. */
+  let PREF=null;
+  function prefixes(){ if (!PREF){ PREF=new Set(); for (const w of dict()) if (w.length<=7) for (let i=2;i<w.length;i++) PREF.add(w.slice(0,i)); } return PREF; }
+  function bestRun(arr){ const s=arr.join(''); let best=null; for (let i=0;i<s.length;i++) for (let j=s.length;j-i>=3;j--){ const w=s.slice(i,j); if (dict().has(w) && (!best || w.length>best.w.length)){ best={w,i}; break; } } return best; }
+  function tailState(){
+    const s=tray.join(''); let word=0, pre=0;
+    for (let k=s.length;k>=3;k--) if (dict().has(s.slice(-k))){ word=k; break; }
+    for (let k=Math.min(s.length,6);k>=2;k--) if (prefixes().has(s.slice(-k))){ pre=k; break; }
+    return {word, pre};
+  }
+  const SPELL_HONEY = len => len>=7 ? 10 : len===6 ? 5 : len===5 ? 3 : len===4 ? 2 : len===3 ? 1 : 0;
+  function trayUI(pop, fresh){
     const el=$('tray');
-    if (!mode.letters){ el.hidden=true; return; }
+    if (!mode.letters){ el.hidden=true; $('spellNote').textContent=''; return; }
     el.hidden=false;
-    el.innerHTML = [...Array(7)].map((_,i)=>'<span class="slot'+(tray[i]?' on':'')+(pop&&i===tray.length-1?' pop':'')+'">'+(tray[i]?tray[i].toUpperCase():'')+'</span>').join('');
+    const b = tray.length>=3 ? bestRun(tray) : null, ts = tray.length>=2 ? tailState() : {word:0,pre:0}, n=tray.length;
+    const inBest = i => b && i>=b.i && i<b.i+b.w.length, inPre = i => !ts.word && ts.pre && i>=n-ts.pre;
+    el.innerHTML = [...Array(7)].map((_,i)=>'<span class="slot'+(tray[i]?' on':'')+(inBest(i)?' w':inPre(i)?' pre':'')+(fresh&&inBest(i)?' wnew':'')+(pop&&i===n-1?' pop':'')+'">'+(tray[i]?tray[i].toUpperCase():'')+'</span>').join('');
+    $('spellNote').textContent = b ? b.w.toUpperCase()+' · +'+SPELL_HONEY(b.w.length)+' honey' + (b.w.length<7 ? '' : ' · full word!') : n ? 'Clear letters in an order that spells a word' : '';
   }
   function collectLetter(c, delay){
-    setTimeout(()=>{ tray.push(c); if (tray.length>7){ tray.shift(); } trayUI(true); tone(990,1320,.07,'sine',.08); }, delay);
+    setTimeout(()=>{ const before=tray.length>=3 ? bestRun(tray) : null; tray.push(c); if (tray.length>7){ tray.shift(); }
+      const after=tray.length>=3 ? bestRun(tray) : null, grew = after && (!before || after.w.length>before.w.length);
+      trayUI(true, grew); tone(990,1320,.07,'sine',.08);
+      if (grew){ tone(660,990,.12,'triangle',.07,.08); tone(990,1480,.16,'triangle',.07,.2); }
+    }, delay);
   }
 
   /* ---------- word round (shared by tray, honeycomb and rack) ---------- */
@@ -1506,11 +1636,19 @@ function generate(n, noScramble, salt){
   function openWords(cfg){
     dict();
     W = Object.assign({picked:[], found:[], score:0}, cfg);
+    // secret words: the three hardest common words these letters make. Find all three for a rare prize.
+    W.secret = null;
+    if (cfg.secrets){
+      const pool=POP.filter(w=>w.length>=4 && canMake(w, cfg.letters));
+      const hard=pool.filter(w=>w.length>=5).length>=3 ? pool.filter(w=>w.length>=5) : pool;
+      const top=hard.sort((a,b)=>wordScore(b)-wordScore(a)).slice(0,3);
+      if (top.length===3) W.secret={words:top, got:[]};
+    }
     $('wTitle').textContent=cfg.title; $('wSub').textContent=cfg.sub;
     $('wLetters').className='letters wheel';
     show('vWord'); buildWheel(); renderWords();
   }
-  /* letter wheel: swipe across letters and lift to enter the word; single taps build a word for Enter */
+  /* letter wheel: swipe across letters and lift to enter the word */
   let wheelPos=[];
   // a carved letter tile: thick base, warm gradient face, bevel highlight and soft shadow
   const LT_SVG = '<svg class="ltart" viewBox="-50 -56 100 118"><path class="shadow" d="'+FACE+'" transform="translate(0 11) scale(1.02)"/><path class="base" d="'+FACE+'" transform="translate(0 7)"/><path class="face" d="'+FACE+'"/><path class="bevel" d="'+INNER+'" transform="scale(1.12)"/><path class="shine" d="M-30 -20 L0 -38 L30 -20" /></svg>';
@@ -1531,6 +1669,9 @@ function generate(n, noScramble, salt){
     $('wScore').textContent = W.status ? W.status() : W.score+' points';
     $('wFound').innerHTML = W.found.map(f=>'<span>'+f.w+' <b>'+f.s+'</b></span>').join('');
     $('wGoal').textContent = W.goal ? W.goal() : '';
+    const sc=$('wSecret'); sc.hidden=!W.secret;
+    if (W.secret) sc.innerHTML='<span>Secret words</span>'+W.secret.words.map((w,i)=>'<i class="'+(i<W.secret.got.length?'on':'')+'"></i>').join('');
+    $('wFound').querySelectorAll('span').forEach((el,i)=>{ if (W.secret && W.secret.got.includes(W.found[i].w)) el.classList.add('sec'); });
   }
   let wdrag=null;
   const wheelXY = e => { const b=$('wLetters').getBoundingClientRect(); return [e.clientX-b.left, e.clientY-b.top]; };
@@ -1546,13 +1687,12 @@ function generate(n, noScramble, salt){
     tone(500+W.picked.length*60, 560+W.picked.length*60, .05, 'sine', .07);
   }
   $('wLetters').addEventListener('pointerdown', e=>{ if (!W) return; e.preventDefault(); try{ $('wLetters').setPointerCapture(e.pointerId); }catch(_){}
-    wdrag={id:e.pointerId, added:0}; const [x,y]=wheelXY(e); wheelHit(x,y); drawWheel(x,y); });
+    W.picked=[]; wdrag={id:e.pointerId, added:0}; const [x,y]=wheelXY(e); wheelHit(x,y); drawWheel(x,y); });
   $('wLetters').addEventListener('pointermove', e=>{ if (!wdrag || wdrag.id!==e.pointerId) return; const [x,y]=wheelXY(e); wheelHit(x,y); drawWheel(x,y); });
-  const wheelUp = e=>{ if (!wdrag || wdrag.id!==e.pointerId) return; const swiped=wdrag.added>=2; wdrag=null; drawWheel(); if (swiped) enterWord(); };
+  const wheelUp = e=>{ if (!wdrag || wdrag.id!==e.pointerId) return; const swiped=wdrag.added>=2; wdrag=null; drawWheel(); if (swiped) enterWord(); else { W.picked=[]; renderWords(); } };
   $('wLetters').addEventListener('pointerup', wheelUp);
   $('wLetters').addEventListener('pointercancel', wheelUp);
   $('wCur').onclick = ()=>{ W.picked.pop(); renderWords(); };
-  $('wClear').onclick = ()=>{ W.picked=[]; renderWords(); };
   $('wShuffle').onclick = ()=>{ const ix=shuffle(W.letters.map((_,i)=>i), Math.random); W.letters=ix.map(i=>W.letters[i]); if (W.gold) W.gold=ix.map(i=>W.gold[i]); W.picked=[]; buildWheel(); renderWords(); };
   function enterWord(){
     const w=W.picked.map(i=>W.letters[i]).join('');
@@ -1563,11 +1703,25 @@ function generate(n, noScramble, salt){
     const s=wordScore(w) + (W.gold ? W.picked.reduce((a,i)=>a+(W.gold[i]?VAL[W.letters[i]]:0),0) : 0); W.found.unshift({w,s}); W.score+=s; W.picked=[];
     sfx.pop(Math.min(12,w.length*2));
     $('wCur').classList.remove('good'); void $('wCur').offsetWidth; $('wCur').classList.add('good');
+    if (W.secret && W.secret.words.includes(w) && !W.secret.got.includes(w)){
+      W.secret.got.push(w); toast(W.secret.got.length<3 ? 'Secret word! '+W.secret.got.length+' of 3' : 'All three secret words! A prize waits when you finish.');
+      tone(660,1320,.18,'triangle',.08,.1); tone(990,1760,.22,'triangle',.07,.3);
+    }
     if (W.onWord) W.onWord(w,s);
     if (W) renderWords();
   }
-  $('wEnter').onclick = enterWord;
-  $('wDone').onclick = ()=>{ hide('vWord'); const end=W.onDone; W=null; if (end) end(); };
+  $('wDone').onclick = ()=>{ hide('vWord'); const end=W.onDone, prize=W.secret && W.secret.got.length===3; W=null;
+    if (prize) secretPrize(()=>{ if (end) end(); }); else if (end) end(); };
+  // the rare prize: always a Hammer (smashes a stone), plus two more tools
+  function secretPrize(then){
+    const got=['hammer']; const ids=Object.keys(BUNDLE_W), tot=ids.reduce((a,k)=>a+BUNDLE_W[k],0);
+    for (let i=0;i<2;i++){ let r=Math.random()*tot; got.push(ids.find(k=>(r-=BUNDLE_W[k])<0)||'heart'); }
+    got.forEach(id=>save.tools[id]=(save.tools[id]||0)+1); save.secrets=(save.secrets||0)+1; persist(); if (typeof toolsUI==='function') toolsUI();
+    rewardThen=then; $('rewTitle').textContent='Secret prize';
+    $('rewSub').textContent='You found all three secret words. Your prize: '+got.map(id=>TOOLS[id].name).join(', ')+'.';
+    $('rewList').innerHTML = got.map(id=>'<div class="rew">'+toolSvg(id)+'<span>'+TOOLS[id].name+'</span></div>').join('') + '<button type="button" class="rew ok" data-ok="1">Collect</button>';
+    show('vReward'); sfx.win();
+  }
 
   // a saved set is "word|kept". Older saves hold only the kept letters, so pick the best word that contains them.
   function parseSet(set){
@@ -1582,7 +1736,7 @@ function generate(n, noScramble, salt){
     const pool=[...kept]; const gold=letters.map(c=>{ const i=pool.indexOf(c); if (i>=0){ pool.splice(i,1); return true; } return false; });
     const nk=gold.filter(Boolean).length;
     openWords({title:'Spell with your letters', sub:(nk? 'Gold letters are the '+nk+' you kept. They score double. ' : '')+'Swipe across letters and lift to play a word.',
-      letters, gold, goal:()=>'Honey: 3 at 10 points, 6 at 25, 10 at 45',
+      letters, gold, secrets:true, goal:()=>'Honey: 3 at 10 points, 6 at 25, 10 at 45',
       onDone:()=>{ const s=W0.score; const i=(save.sets||[]).indexOf(set); if (i>=0){ save.sets.splice(i,1); persist(); } reward(s>=45?10:s>=25?6:s>=10?3:0, s+' points', then); }});
     const W0=W;
   }
@@ -1590,7 +1744,7 @@ function generate(n, noScramble, salt){
     const rng=mulberry32((Date.now()>>>0));
     const w=sevenLetterWord(rng); const letters=shuffle([...w], rng);
     dict(); const total=POP.filter(x=>canMake(x,letters)).length;
-    openWords({title:'Honeycomb', sub:'Swipe across letters and lift to play a word. Each letter once per word.', letters,
+    openWords({title:'Honeycomb', sub:'Swipe across letters and lift to play a word. Each letter once per word.', letters, secrets:true,
       goal:()=>'Honey: 3 at 15 points, 6 at 35, 10 at 60 · '+W.found.length+' of about '+total+' common words',
       onDone:()=>{ const s=W0.score; reward(s>=60?10:s>=35?6:s>=15?3:0, s+' points', null); }});
     const W0=W;
@@ -1621,6 +1775,28 @@ function generate(n, noScramble, salt){
 
   /* ---------- daily board and move challenges ---------- */
   const today = () => { const d=new Date(); return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate(); };
+  /* Zen: endless boards, no hearts, no move limit. Rush: two minutes of small boards; each clear adds 8 s, a blocked tap costs 3 s. */
+  function startZen(){ const salt=(Math.random()*1e9)>>>0, n=8+(salt%33); load(n, true, {kind:'zen', salt, title:'Zen'}); }
+  const rush={end:0, cleared:0, timer:null};
+  function nextRush(){ const salt=(Math.random()*1e9)>>>0, n=3+(salt%10)+Math.min(8,rush.cleared); load(n, false, {kind:'rush', salt, title:'Rush'}); heartsUI(false); }
+  function startRush(){
+    rush.end=Date.now()+120000; rush.cleared=0; nextRush();
+    if (rush.timer) clearInterval(rush.timer);
+    rush.timer=setInterval(()=>{
+      if (mode.kind!=='rush'){ clearInterval(rush.timer); rush.timer=null; return; }
+      heartsUI(false);
+      if (Date.now()>=rush.end){ clearInterval(rush.timer); rush.timer=null; endRush(); }
+    }, 250);
+  }
+  function endRush(){
+    done=true; sfx.win();
+    const n=rush.cleared, best=save.rushBest||0; if (n>best){ save.rushBest=n; persist(); }
+    const h=Math.min(10, n); if (h) addHoney(h);
+    $('winTitle').textContent='Time!'; $('winStars').innerHTML='';
+    $('winSub').textContent='You cleared '+n+' board'+(n===1?'':'s')+'. '+(n>best ? 'New best!' : 'Best: '+best+'.')+(h?' +'+h+' honey.':'');
+    $('bNext').textContent='Back to level '+save.level; $('bReplay').textContent='Play again'; $('bReplay').hidden=false; $('bWords').hidden=true;
+    show('vWin');
+  }
   function startDaily(){
     const t=today(); const dayN = 35 + (t % 37);
     load(dayN, true, {kind:'daily', salt:t, title:'Daily board'});
@@ -1629,26 +1805,88 @@ function generate(n, noScramble, salt){
     const n=20+((save.chal*7)%60);
     load(n, true, {kind:'chal', salt:900000+save.chal, title:'Challenge '+save.chal});
   }
-  function openGames(){
+ function gamesHTML(){
     const t=today(), doneToday=!!save.daily[t];
     const sets=save.sets||[];
-    $('gameList').innerHTML = (sets.length ? '<button type="button" class="trow" data-g="sets"><span><b>Saved letters</b><small>Letter sets from levels you haven\u2019t spelled yet. Up to 10 honey each.</small></span><em>'+sets.length+'</em></button>' : '') +
+    return '<button type="button" class="trow" data-g="shop"><span><b>Style shop</b><small>Tile colors and board themes. Spend honey on looks.</small></span></button>' + (sets.length ? '<button type="button" class="trow" data-g="sets"><span><b>Saved letters</b><small>Letter sets from levels you haven\u2019t spelled yet. Up to 10 honey each.</small></span><em>'+sets.length+'</em></button>' : '') +
       '<button type="button" class="trow" data-g="daily"'+(doneToday?' disabled':'')+'><span><b>Daily board</b><small>'+(doneToday?'Cleared today. A new one arrives tomorrow.':'The same board for everyone today. Up to 12 honey.')+'</small></span></button>'+
       '<button type="button" class="trow" data-g="chal"><span><b>Challenge '+save.chal+'</b><small>Clear the board within a set number of moves. Exact move limit. Earns 8 honey.</small></span></button>'+
+      '<button type="button" class="trow" data-g="zen"><span><b>Zen</b><small>Endless boards. No hearts, no move limit. 1 honey per board.</small></span></button>'+
+      '<button type="button" class="trow" data-g="rush"><span><b>Rush</b><small>Two minutes of quick boards. Each clear adds 8 seconds. Best: '+(save.rushBest||0)+'.</small></span></button>'+
       '<button type="button" class="trow" data-g="comb"><span><b>Honeycomb</b><small>Make words from seven letters. Up to 10 honey.</small></span></button>'+
       '<button type="button" class="trow" data-g="rack"><span><b>Letter rack</b><small>Three racks, one best word each. Up to 10 honey.</small></span></button>';
-    show('vGames');
   }
-  $('bGames').onclick = openGames;
+  function openGames(){ $('gameList').innerHTML=gamesHTML(); show('vGames'); }
+  /* Home: the hub between levels, with the games, the prize bar and your progress */
+  function showHome(){
+    ['vWin','vFail','vStuck','vReward','vWord','vGames'].forEach(id=>hide(id));
+    $('hHoney').textContent=(save.honey||0)+' honey';
+    $('hfill').style.width=Math.min(100, save.bar.pts/BAR_GOAL*100)+'%';
+    $('htext').textContent='Prize bar '+save.bar.pts+' / '+BAR_GOAL+(save.bar.pts>0 ? ' \u00b7 '+fmt(save.bar.left)+' left' : ' \u00b7 clock runs while you play');
+    const lvl=Math.min(save.level||1, save.max||1), stars=Object.values(save.stars||{}).reduce((a,b)=>a+b,0);
+    $('hContinue').textContent='Play level '+lvl+(SHOWCASE[lvl]?' \u00b7 Showcase':'');
+    $('hStats').innerHTML='<div><b>'+((save.max||1)-1)+'</b>levels cleared</div><div><b>'+stars+'</b>stars</div><div><b>'+(save.rushBest||0)+'</b>rush best</div>';
+    $('homeList').innerHTML=gamesHTML();
+    $('home').hidden=false;
+  }
+  const leaveHome=()=>{ $('home').hidden=true; };
+  $('hContinue').onclick=()=>{ leaveHome(); const n=Math.min(save.level||1, save.max||1); if (!L || mode.kind!=='level' || L.n!==n || done) load(n); };
+  $('hLevels').onclick=()=>{ leaveHome(); $('bLevels').click(); };
+  $('homeList').onclick=e=>{ const b=e.target.closest('[data-g]'); if (!b) return; if (b.dataset.g!=='shop') leaveHome(); $('gameList').onclick(e); };
+  $('bGames').onclick = showHome;
   $('bGamesClose').onclick = ()=>hide('vGames');
+
+  /* ---------- style shop: cosmetic only, so honey has a long-term use that doesn't make levels easier ---------- */
+  const TILESETS = {
+    classic:{name:'Candy', price:0, c:['#f6b84b','#8fd77f','#5fc6e8','#b39af2','#f28cb8','#f2875a']},
+    pastel:{name:'Pastel', price:40, c:['#f7d08a','#b5e6a8','#9fdcf0','#cdbdf7','#f6b8d3','#f5b199']},
+    jewel:{name:'Jewel', price:60, c:['#f0b429','#2fbf71','#2a9df4','#8e6cf0','#e0457b','#ef6c35']},
+    sunset:{name:'Sunset', price:60, c:['#ffcf5c','#c6e06a','#5ec4c4','#7f7fe0','#e070b0','#ff7a59']},
+    neon:{name:'Neon', price:80, c:['#ffe14d','#4dff88','#3ee8ff','#b56cff','#ff4dc4','#ff7a3d']},
+  };
+  const THEMES = {
+    pond:{name:'Night pond', price:0, v:['#0c1f26','#163a44','#123039']},
+    deep:{name:'Deep sea', price:30, v:['#07142a','#123462','#0e2346']},
+    dusk:{name:'Dusk', price:40, v:['#1d1430','#3b2552','#281a3d']},
+    forest:{name:'Forest', price:40, v:['#0e1f14','#1f4029','#15301d']},
+    ember:{name:'Ember', price:50, v:['#221109','#4a2414','#331a0f']},
+    slate:{name:'Slate', price:60, v:['#15181d','#2b313a','#1d2128']},
+  };
+  function applyStyle(rerender){
+    const ts=TILESETS[save.tileset]||TILESETS.classic, th=THEMES[save.theme]||THEMES.pond;
+    DIR_COLORS.splice(0,6,...ts.c);
+    const rs=document.documentElement.style; rs.setProperty('--ink',th.v[0]); rs.setProperty('--ink-2',th.v[1]); rs.setProperty('--panel',th.v[2]);
+    const m=document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', th.v[0]);
+    if (rerender && L){ tiles.forEach(t=>{ if (!t.el.classList.contains('moving')) t.el.firstChild.innerHTML=tileSVG(t.d,t.letter); }); layout(); }
+  }
+  function shopUI(){
+    save.owned=save.owned||{classic:1,pond:1};
+    $('shopBal').textContent=save.honey||0;
+    const row=(id,it,kind,sw)=>{ const own=save.owned[id]||!it.price, cur=(kind==='t'?(save.tileset||'classic'):(save.theme||'pond'))===id;
+      return '<div class="trow'+(cur?' cur':'')+'"><span class="swatch'+(kind==='b'?' th':'')+'">'+sw+'</span><span><b>'+it.name+'</b></span>'+
+        (cur ? '<span class="own">In use</span>' : own ? '<button type="button" class="buy" data-use="'+kind+':'+id+'">Use</button>' : '<button type="button" class="buy" data-buy="'+kind+':'+id+'"'+((save.honey||0)<it.price?' disabled':'')+'>'+it.price+' honey</button>')+'</div>'; };
+    $('shopTiles').innerHTML=Object.entries(TILESETS).map(([id,it])=>row(id,it,'t',it.c.map(c=>'<i style="background:'+c+'"></i>').join(''))).join('');
+    $('shopThemes').innerHTML=Object.entries(THEMES).map(([id,it])=>row(id,it,'b','<i style="background:radial-gradient(circle at 50% 35%,'+it.v[1]+','+it.v[0]+')"></i>')).join('');
+  }
+  function openShop(){ shopUI(); show('vShop'); }
+  ['shopTiles','shopThemes'].forEach(id=>$(id).onclick=e=>{
+    const b=e.target.closest('button'); if (!b) return;
+    const [kind,key2]=(b.dataset.buy||b.dataset.use).split(':'), it=(kind==='t'?TILESETS:THEMES)[key2];
+    if (b.dataset.buy){ if ((save.honey||0)<it.price) return; save.honey-=it.price; save.owned=save.owned||{}; save.owned[key2]=1; sfx.win(); }
+    if (kind==='t') save.tileset=key2; else save.theme=key2;
+    persist(); applyStyle(true); shopUI();
+  });
+  $('bShopClose').onclick=()=>hide('vShop');
+  applyStyle(false);
   $('gameList').onclick = e=>{
-    const b=e.target.closest('[data-g]'); if (!b) return; hide('vGames'); setArmed(null);
-    ({daily:startDaily, chal:startChallenge, comb:combRound, rack:rackRound, sets:()=>trayRound(null, save.sets[0])})[b.dataset.g]();
+    const b=e.target.closest('[data-g]'); if (!b || b.disabled) return; hide('vGames'); setArmed(null);
+    ({shop:openShop, zen:startZen, rush:startRush, daily:startDaily, chal:startChallenge, comb:combRound, rack:rackRound, sets:()=>trayRound(null, save.sets[0])})[b.dataset.g]();
   };
 
   let rz; addEventListener('resize', ()=>{ clearTimeout(rz); rz=setTimeout(()=>L&&layout(), 60); });
   barUI();
   load(Math.min(save.level||1, save.max||1));
+  showHome();
 
   if (window.SLIPCOMB_PWA && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
 })();
