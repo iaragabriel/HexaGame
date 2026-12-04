@@ -418,7 +418,7 @@ button:focus-visible{outline:2px solid var(--honey);outline-offset:3px;border-ra
   <h2>Settings</h2>
   <div class="row"><div><span>Sound</span><small>Soft pops and taps</small></div><button class="sw" id="swSound" role="switch" aria-checked="true" type="button" aria-label="Sound"></button></div>
   <div class="row"><div><span>Relaxed mode</span><small>No hearts. Blocked taps cost nothing.</small></div><button class="sw" id="swRelax" role="switch" aria-checked="false" type="button" aria-label="Relaxed mode"></button></div>
-  <div class="row" style="border:0"><div><span>Privacy</span><small>No ads, no accounts, no tracking. Progress stays on this phone.</small></div></div>
+  <div class="row" style="border:0"><div><span>Privacy</span><small>No ads, no accounts, no tracking. Progress stays on this phone. Version <b id="appVer">21</b></small></div></div>
   <button class="btn" id="bSetClose" type="button" style="margin-top:12px">Done</button>
   <button class="btn warn" id="bReset" type="button">Reset progress</button>
 </div></div>
@@ -1928,7 +1928,13 @@ function generate(n, noScramble, salt, opts){
   load(Math.min(save.level||1, save.max||1));
   showHome();
 
-  if (window.SLIPCOMB_PWA && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
+  if ($('appVer').textContent.startsWith('__')) $('appVer').textContent='preview';
+  if (window.SLIPCOMB_PWA && 'serviceWorker' in navigator){
+    // when a new version finishes installing, reload once so the update shows on this launch instead of the next one
+    const hadSW = !!navigator.serviceWorker.controller; let reloaded=false;
+    navigator.serviceWorker.addEventListener('controllerchange', ()=>{ if (hadSW && !reloaded){ reloaded=true; location.reload(); } });
+    navigator.serviceWorker.register('sw.js').then(reg=>{ reg.update().catch(()=>{}); document.addEventListener('visibilitychange', ()=>{ if (document.visibilityState==='visible') reg.update().catch(()=>{}); }); }).catch(()=>{});
+  }
 })();
 </script>
 
