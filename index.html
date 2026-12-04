@@ -500,7 +500,7 @@ function generate(n, noScramble, salt){
       // off-board cells next to the board, with the headings that can reach them
       const rim = new Map();
       for (const k of shape){ const [q,r]=unkey(k); DIRS.forEach(([a,b],d)=>{ const nk=key(q+a,r+b); if (!shape.has(nk)){ if (!rim.has(nk)) rim.set(nk,[]); rim.get(nk).push(d); } }); }
-      for (const [nk,ds] of rim) if (rng()<.55) feats.set(nk,{t:'gate', c:ds[Math.floor(rng()*ds.length)]});
+      for (const [nk,ds] of rim) if (rng()<.85) feats.set(nk,{t:'gate', c:ds[Math.floor(rng()*ds.length)]});
     }
     const carKeys = cars.map(([q,r])=>key(q,r));
     const reserved = new Set([...stones, ...rotators, ...carKeys, ...feats.keys()]);
@@ -793,7 +793,16 @@ function generate(n, noScramble, salt){
     g.style.transformBox='fill-box'; g.style.transformOrigin='center';
     g.animate([{transform:'rotate(0) scale(1)',filter:'brightness(1)'},{transform:'rotate(220deg) scale(1.18)',filter:'brightness(1.9)',offset:.5},{transform:'rotate(360deg) scale(1)',filter:'brightness(1)'}],{duration:520,delay,easing:'ease-out'});
   }
-  function portalFx(res, nodes, msAt){
+  // tile color always means heading, so a tile that an arrow turns changes color as it turns
+  function paintTile(t, d){
+    const c=DIR_COLORS[d], chip=t.el.querySelector('.chip'); if (!chip) return;
+    const svgs=[...chip.children], face=svgs.pop();
+    svgs.forEach((sv,i)=>{ const pa=sv.querySelector('path'); if (pa) pa.setAttribute('fill', i===0 ? shade(c,-.3) : shade(c,-.45+i*.03)); });
+    const fp=face.querySelectorAll(':scope > path'); if (fp[0]) fp[0].setAttribute('fill', shade(c,-.42)); if (fp[1]) fp[1].setAttribute('fill', c);
+  }
+  function portalFx(res, nodes, t, msAt){
+    let cur=nodes[0] && nodes[0].d;
+    nodes.forEach(nd=>{ if (nd.d!=null && nd.d!==cur){ cur=nd.d; const d=nd.d; setTimeout(()=>paintTile(t,d), Math.max(0,msAt(nd.dist))); } });
     const ins=res.pts.filter(p=>p[3]===1), outs=res.pts.filter(p=>p[3]===2);
     nodes.filter(nd=>nd.tp===1 && nd.s<1).forEach((nd,i)=>{ if (ins[i]){ portalPulse(ins[i][0],ins[i][1],Math.max(0,msAt(nd.dist)-380)); tone(880,220,.4,'sine',.05,Math.max(0,msAt(nd.dist)-380)/1000); } });
     nodes.filter(nd=>nd.tp===2).forEach((nd,i)=>{ if (outs[i]){ portalPulse(outs[i][0],outs[i][1],Math.max(0,msAt(nd.dist)-200)); tone(240,900,.3,'sine',.05,Math.max(0,msAt(nd.dist))/1000); } });
@@ -870,7 +879,7 @@ function generate(n, noScramble, salt){
       if (p[3]===2){ dist+=TP*.3; nodes.push({x:ox,y:oy,rot:rot-200,dist,s:.08,o:0,tp:2}); dist+=TP*.35; nodes.push({x:ox,y:oy,rot,dist,s:1,o:1,tp:3}); lx=ox; ly=oy; return; }
       if (i>0) dist+=Math.hypot(ox-lx,oy-ly);
       if (p[2]!==prevD){ let dl=ANG[p[2]]-ANG[prevD]; dl=((dl+540)%360)-180; if (dl===-180) dl=180; rot+=dl; }
-      prevD=p[2]; nodes.push({x:ox,y:oy,rot,dist,turn:i>0&&i<res.pts.length-1&&!p[3]}); lx=ox; ly=oy;
+      prevD=p[2]; nodes.push({x:ox,y:oy,rot,dist,d:p[2],turn:i>0&&i<res.pts.length-1&&!p[3]}); lx=ox; ly=oy;
       if (p[3]===1){ nodes[nodes.length-1].tp=1; dist+=TP*.35; nodes.push({x:ox,y:oy,rot:rot+200,dist,s:.08,o:0,tp:1}); }
     });
     return nodes;
@@ -960,7 +969,7 @@ function generate(n, noScramble, salt){
       const G = innerHeight*1.15, spin = (ux>=0?1:-1)*40;
       for (let i=1;i<=8;i++){ const f=i/8; kf.push({transform:tf(ex+ux*step*.6*f, ey+uy*step*.6*f + G*f*f, end.rot+spin*f, 1-.22*f), opacity:i===8?0:1, offset:fr+(1-fr)*f}); }
       inner.animate(kf,{duration:dur, easing:'linear', fill:'forwards'}).onfinish = () => t.el.remove();
-      portalFx(res, nodes, d=>Math.min(d,edge)/total*travel);
+      portalFx(res, nodes, t, d=>Math.min(d,edge)/total*travel);
       const edgeNodes = nodes.filter(nd=>nd.dist<=edge).concat([{x:ex,y:ey,rot:end.rot,dist:edge}]);
       makeChip(t).animate(rollKF(edgeNodes, nd=>nd.dist/total*fr, step, (k,[ax,ay])=>{
         k.push({transform:R3(ax,ay,0), offset:fr}); k.push({transform:R3(ax,ay,80), offset:fr+(1-fr)*.3}); k.push({transform:R3(ax,ay,110), offset:1}); }),
@@ -987,7 +996,7 @@ function generate(n, noScramble, salt){
         sfx.pit(travel/1000*.9);
       }
       inner.animate(kf,{duration:dur, easing:'cubic-bezier(.4,0,.6,1)', fill:'forwards'}).onfinish = () => t.el.remove();
-      portalFx(res, nodes, d=>dist? d/dist*travel : 0);
+      portalFx(res, nodes, t, d=>dist? d/dist*travel : 0);
       makeChip(t).animate(rollKF(nodes, nd=>dist? nd.dist/dist*fr : 0, step), {duration:dur, easing:'cubic-bezier(.4,0,.6,1)', fill:'forwards'});
       turnSounds(dist,travel,null);
       ck_breaks.forEach(b=>breakCrumble(b.ck, (dist? b.at/dist : 0)*travel+40));
@@ -996,7 +1005,7 @@ function generate(n, noScramble, salt){
       const dur = 200 + dist/1.4;
       const kf = nodes.map(nd=>({transform:tf(nd.x,nd.y,nd.rot,nd.s), opacity:nd.o??1, offset:dist? nd.dist/dist : 0}));
       const a = inner.animate(kf,{duration:dur, easing:'cubic-bezier('+EASE_STOP.join(',')+')', fill:'forwards'});
-      portalFx(res, nodes, d=>dist? d/dist*dur : 0);
+      portalFx(res, nodes, t, d=>dist? d/dist*dur : 0);
       const ra = makeChip(t).animate(rollKF(nodes, nd=>dist? nd.dist/dist : 0, step), {duration:dur, easing:'cubic-bezier('+EASE_STOP.join(',')+')'});
       sfx.dock(dur/1000*.85); turnSounds(dist,dur,EASE_STOP);
       ck_breaks.forEach(b=>breakCrumble(b.ck, timeAt(EASE_STOP, dist? b.at/dist : 0)*dur+40));
@@ -1013,7 +1022,7 @@ function generate(n, noScramble, salt){
       back.push({transform:tf(0,0,0), opacity:1, offset:1});
       const kf=[...fwd, ...back]; for(let i=1;i<kf.length;i++) if (kf[i].offset<kf[i-1].offset) kf[i].offset=kf[i-1].offset;
       inner.animate(kf,{duration:total});
-      portalFx(res, nodes, d=>d/reach*outMs);
+      portalFx(res, nodes, t, d=>d/reach*outMs);
       if (!isGlass) inner.firstChild.animate([{filter:'brightness(1)'},{filter:'brightness(1.5) saturate(.4)',offset:outMs/total},{filter:'brightness(1)'}],{duration:total});
       turnSounds(reach,outMs,null);
       if (res.at){
