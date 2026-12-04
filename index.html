@@ -64,7 +64,10 @@ button:focus-visible{outline:2px solid var(--honey);outline-offset:3px;border-ra
 .tile{position:absolute;left:0;top:0;will-change:transform;pointer-events:none}
 .tile .in{width:100%;height:100%;will-change:transform}
 .tile svg{display:block;width:100%;height:100%;overflow:visible}
-.puff{position:absolute;left:0;top:0;border-radius:50%;background:radial-gradient(circle at 40% 35%,rgba(220,225,228,.95),rgba(150,160,165,.55) 60%,rgba(120,130,135,0) 72%);pointer-events:none;z-index:6}
+.puff{position:absolute;left:0;top:0;border-radius:50%;pointer-events:none;z-index:6;filter:blur(1.5px)}
+.puff.big{filter:blur(2.5px)}
+.grit{position:absolute;left:0;top:0;border-radius:2px;background:#6d6458;pointer-events:none;z-index:6}
+.dustring{position:absolute;left:0;top:0;border-radius:50%;border:3px solid rgba(235,226,210,.85);box-shadow:0 0 10px rgba(235,226,210,.4);pointer-events:none;z-index:6}
 .chip{position:relative;width:100%;height:100%;transform-style:preserve-3d}
 .chip>svg{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}
 .chip>svg:not(:last-child){backface-visibility:visible;-webkit-backface-visibility:visible}
@@ -207,9 +210,21 @@ button:focus-visible{outline:2px solid var(--honey);outline-offset:3px;border-ra
 .wfound span{padding:4px 9px;border-radius:99px;background:rgba(255,255,255,.07);font-size:13px;text-transform:uppercase;letter-spacing:.04em}
 .wfound b{color:var(--honey);margin-left:3px}
 .letters.wheel{position:relative;display:block;width:min(100%,300px);aspect-ratio:1;max-width:100%;margin:2px auto 8px;touch-action:none;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.06) 0%,rgba(255,255,255,.02) 60%,transparent 71%)}
-.letters.wheel .lt{position:absolute;width:64px;height:72px;transform:translate(-50%,-50%);font-size:30px;pointer-events:none;transition:background .12s, transform .12s}
-.letters.wheel .lt small{right:14px;bottom:15px;font-size:11px}
-.letters.wheel .lt.on{background:var(--honey);transform:translate(-50%,-50%) scale(1.08)}
+.letters.wheel .lt{position:absolute;width:66px;height:76px;transform:translate(-50%,-50%);font-size:31px;pointer-events:none;transition:transform .14s cubic-bezier(.3,1.5,.5,1);clip-path:none;background:none;color:#3a2405}
+.letters.wheel .lt span{position:relative;z-index:1;margin-top:-4px;text-shadow:0 1px 0 rgba(255,255,255,.7),0 -1px 0 rgba(90,55,10,.35);font-family:var(--font-ui);letter-spacing:0}
+.letters.wheel .lt small{right:15px;bottom:19px;font-size:11px;font-weight:800;z-index:1;opacity:.65}
+.ltart{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.ltart .shadow{fill:rgba(0,0,0,.35);filter:blur(2px)}
+.ltart .base{fill:#a8763a}
+.ltart .face{fill:url(#ltFace);stroke:#fff7e2;stroke-opacity:.55;stroke-width:2}
+.ltart .bevel{fill:none;stroke:rgba(255,255,255,.35);stroke-width:2.5}
+.ltart .shine{fill:none;stroke:rgba(255,255,255,.55);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.letters.wheel .lt.gold .face{fill:url(#ltGold)}
+.letters.wheel .lt.gold .base{fill:#9a6a10}
+.letters.wheel .lt.gold small{opacity:1;color:#7a3e00}
+.letters.wheel .lt.on{transform:translate(-50%,-56%) scale(1.1)}
+.letters.wheel .lt.on .face{fill:url(#ltFaceOn)}
+.letters.wheel .lt.on .base{fill:#b9741c}
 .wline{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
 .wline polyline{fill:none;stroke:var(--honey);stroke-width:12;stroke-linecap:round;stroke-linejoin:round;opacity:.55}
 .wcur.good{animation:pop .35s cubic-bezier(.34,1.56,.64,1);color:var(--honey)}
@@ -226,6 +241,9 @@ button:focus-visible{outline:2px solid var(--honey);outline-offset:3px;border-ra
       <stop offset="1" stop-color="#000" stop-opacity=".06"/>
     </linearGradient>
     <path id="hexFace" d=""/>
+    <linearGradient id="ltFace" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff4dc"/><stop offset=".55" stop-color="#f3dcae"/><stop offset="1" stop-color="#e3c086"/></linearGradient>
+    <linearGradient id="ltGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff1b0"/><stop offset=".5" stop-color="#f7c948"/><stop offset="1" stop-color="#d99a1c"/></linearGradient>
+    <linearGradient id="ltFaceOn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe1a0"/><stop offset=".6" stop-color="#f6b84b"/><stop offset="1" stop-color="#e09a2c"/></linearGradient>
     <symbol id="heart" viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.6-9.3C1 8.4 3 5 6.5 5c2 0 3.6 1.1 4.5 2.6h2C13.9 6.1 15.5 5 17.5 5 21 5 23 8.4 21.6 11.7 19.5 16.4 12 21 12 21z" fill="#ff7a8a"/></symbol>
     <symbol id="star" viewBox="0 0 24 24"><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4-4.7-4.4 6.4-.8z" stroke-linejoin="round" stroke-width="1.5"/></symbol>
   </defs>
@@ -777,21 +795,42 @@ function generate(n, noScramble, salt){
   }
   function portalFx(res, nodes, msAt){
     const ins=res.pts.filter(p=>p[3]===1), outs=res.pts.filter(p=>p[3]===2);
-    nodes.filter(nd=>nd.tp===1 && nd.s<1).forEach((nd,i)=>{ if (ins[i]){ portalPulse(ins[i][0],ins[i][1],Math.max(0,msAt(nd.dist)-180)); tone(880,220,.25,'sine',.05,Math.max(0,msAt(nd.dist)-180)/1000); } });
-    nodes.filter(nd=>nd.tp===3).forEach((nd,i)=>{ if (outs[i]){ portalPulse(outs[i][0],outs[i][1],Math.max(0,msAt(nd.dist)-260)); tone(240,900,.22,'sine',.05,Math.max(0,msAt(nd.dist)-200)/1000); } });
+    nodes.filter(nd=>nd.tp===1 && nd.s<1).forEach((nd,i)=>{ if (ins[i]){ portalPulse(ins[i][0],ins[i][1],Math.max(0,msAt(nd.dist)-380)); tone(880,220,.4,'sine',.05,Math.max(0,msAt(nd.dist)-380)/1000); } });
+    nodes.filter(nd=>nd.tp===2).forEach((nd,i)=>{ if (outs[i]){ portalPulse(outs[i][0],outs[i][1],Math.max(0,msAt(nd.dist)-200)); tone(240,900,.3,'sine',.05,Math.max(0,msAt(nd.dist))/1000); } });
   }
-  // a little puff of smoke where a pit chews up a tile
-  function smoke(bx, by, delay){
-    const host=$('tiles');
+  // a dust cloud where a pit chews up a tile: a quick ring of grit, then soft billows tinted by the tile that rise and thin out
+  function smoke(bx, by, delay, color){
+    const host=$('tiles'), tint=color ? shade(color,.25) : '#c9c2b6';
+    const add = (cls, w, bg) => { const e=document.createElement('div'); e.className=cls; e.style.width=w+'px'; e.style.height=w+'px'; if (bg) e.style.background=bg; host.appendChild(e); return e; };
+    const blob = c => 'radial-gradient(circle at 42% 38%, #fffaf0 0%, '+c+' 30%, '+c+'b0 52%, '+c+'00 72%)';
+    // shock ring on the floor of the pit
+    const rw=size*1.2, ring=add('dustring', rw);
+    ring.animate([{transform:'translate('+(bx-rw/2)+'px,'+(by-rw/2)+'px) scale(.3,.2)',opacity:.9},{transform:'translate('+(bx-rw/2)+'px,'+(by-rw/2)+'px) scale(2.6,1.7)',opacity:0}],{duration:650,delay,easing:'cubic-bezier(.1,.7,.3,1)',fill:'backwards'}).onfinish=()=>ring.remove();
+    // fast low burst that skids sideways
+    for (let i=0;i<8;i++){
+      const w=size*(.35+Math.random()*.25), a=(i/8)*Math.PI*2+Math.random()*.4, out=size*(.9+Math.random()*.5);
+      const e=add('puff', w, blob(i%2?'#e9e1d2':tint)), x0=bx-w/2, y0=by-w/2;
+      e.animate([{transform:'translate('+x0+'px,'+y0+'px) scale(.3)',opacity:.95},
+                 {transform:'translate('+(x0+Math.cos(a)*out)+'px,'+(y0+Math.sin(a)*out*.55)+'px) scale(1.4)',opacity:0}],
+                {duration:560+Math.random()*200, delay:delay+i*10, easing:'cubic-bezier(.05,.8,.3,1)', fill:'backwards'}).onfinish=()=>e.remove();
+    }
+    // big slow billows that roll up and drift
+    const drift=(Math.random()-.5)*size*.6;
+    for (let i=0;i<11;i++){
+      const w=size*(.7+Math.random()*.6), a=Math.random()*Math.PI*2, out=size*(.15+Math.random()*.45);
+      const e=add('puff big', w, blob(['#ddd4c4','#c4bcb0',tint,'#a9a49d'][i%4])), x0=bx-w/2, y0=by-w/2;
+      const x1=x0+Math.cos(a)*out, y1=y0+Math.sin(a)*out*.5-size*.2, rise=size*(1+Math.random()*.9), spin=(Math.random()<.5?-1:1)*(60+Math.random()*80);
+      e.animate([{transform:'translate('+x0+'px,'+y0+'px) scale(.25) rotate(0deg)', opacity:0},
+                 {transform:'translate('+x1+'px,'+y1+'px) scale(1) rotate('+spin*.3+'deg)', opacity:.92, offset:.18},
+                 {transform:'translate('+(x1+drift*.5)+'px,'+(y1-rise*.55)+'px) scale(1.6) rotate('+spin*.7+'deg)', opacity:.6, offset:.55},
+                 {transform:'translate('+(x1+drift)+'px,'+(y1-rise)+'px) scale(2.2) rotate('+spin+'deg)', opacity:0}],
+                {duration:1900+Math.random()*900, delay:delay+60+i*35, easing:'cubic-bezier(.2,.55,.35,1)', fill:'backwards'}).onfinish=()=>e.remove();
+    }
+    // a few grit specks thrown up and falling back
     for (let i=0;i<7;i++){
-      const s=document.createElement('div'); s.className='puff';
-      const w=size*(.5+Math.random()*.4), a=-Math.PI/2+(Math.random()-.5)*1.6, dr=size*(.5+Math.random()*.6);
-      s.style.width=w+'px'; s.style.height=w+'px'; host.appendChild(s);
-      const x0=bx-w/2+(Math.random()-.5)*size*.3, y0=by-w/2+(Math.random()-.5)*size*.2;
-      s.animate([{transform:'translate('+x0+'px,'+y0+'px) scale(.3)', opacity:0},
-                 {transform:'translate('+(x0+Math.cos(a)*dr*.35)+'px,'+(y0+Math.sin(a)*dr*.35)+'px) scale(.9)', opacity:.75, offset:.25},
-                 {transform:'translate('+(x0+Math.cos(a)*dr)+'px,'+(y0+Math.sin(a)*dr-size*.3)+'px) scale(1.6)', opacity:0}],
-                {duration:850+Math.random()*300, delay:delay+i*25, easing:'cubic-bezier(.2,.7,.3,1)', fill:'backwards'}).onfinish=()=>s.remove();
+      const w=Math.max(2,size*.07), e=add('grit', w), a=-Math.PI/2+(Math.random()-.5)*1.8, v=size*(.8+Math.random()*.8), x0=bx-w/2, y0=by-w/2;
+      const kf=[]; for (let k=0;k<=6;k++){ const t=k/6; kf.push({transform:'translate('+(x0+Math.cos(a)*v*t*1.2)+'px,'+(y0+Math.sin(a)*v*t*1.6+size*2.2*t*t)+'px)', opacity:k===6?0:1}); }
+      e.animate(kf,{duration:650+Math.random()*200, delay:delay+i*12, easing:'linear', fill:'backwards'}).onfinish=()=>e.remove();
     }
   }
   function shards(bx, by, color, n, mode, delay){
@@ -825,14 +864,14 @@ function generate(n, noScramble, salt){
   /* pixel path for a trace, with the arrow turning at each redirect */
   function pathNodes(res, sq, sr){
     const [sx,sy]=pxOf(sq,sr); const nodes=[]; let rot=0, prevD=res.pts[0][2], dist=0, lx=0, ly=0;
-    const TP=size*2.6;   // sinking into a portal and rising out of the other takes about as long as sliding a cell and a half
+    const TP=2000;  // a portal jump gets its own time (path units / 1.3 = about 1.5 s): sink 0.55 s, a 0.45 s beat inside, rise 0.55 s
     res.pts.forEach((p,i)=>{
       const [x,y]=pxOf(p[0],p[1]); const ox=x-sx, oy=y-sy;
-      if (p[3]===2){ dist+=TP*.2; nodes.push({x:ox,y:oy,rot:rot-200,dist,s:.08,o:0,tp:2}); dist+=TP*.4; nodes.push({x:ox,y:oy,rot,dist,s:1,o:1,tp:3}); lx=ox; ly=oy; return; }
+      if (p[3]===2){ dist+=TP*.3; nodes.push({x:ox,y:oy,rot:rot-200,dist,s:.08,o:0,tp:2}); dist+=TP*.35; nodes.push({x:ox,y:oy,rot,dist,s:1,o:1,tp:3}); lx=ox; ly=oy; return; }
       if (i>0) dist+=Math.hypot(ox-lx,oy-ly);
       if (p[2]!==prevD){ let dl=ANG[p[2]]-ANG[prevD]; dl=((dl+540)%360)-180; if (dl===-180) dl=180; rot+=dl; }
       prevD=p[2]; nodes.push({x:ox,y:oy,rot,dist,turn:i>0&&i<res.pts.length-1&&!p[3]}); lx=ox; ly=oy;
-      if (p[3]===1){ nodes[nodes.length-1].tp=1; dist+=TP*.4; nodes.push({x:ox,y:oy,rot:rot+200,dist,s:.08,o:0,tp:1}); }
+      if (p[3]===1){ nodes[nodes.length-1].tp=1; dist+=TP*.35; nodes.push({x:ox,y:oy,rot:rot+200,dist,s:.08,o:0,tp:1}); }
     });
     return nodes;
   }
@@ -944,7 +983,7 @@ function generate(n, noScramble, salt){
         const [px2,py2]=pxOf(...res.at);
         shards(px2,py2,DIR_COLORS[t.d],12,'pit',travel-30);
         shards(px2,py2,shade(DIR_COLORS[t.d],-.35),6,'pit',travel);
-        smoke(px2,py2,travel+60);
+        smoke(px2,py2,travel-20,DIR_COLORS[t.d]);
         sfx.pit(travel/1000*.9);
       }
       inner.animate(kf,{duration:dur, easing:'cubic-bezier(.4,0,.6,1)', fill:'forwards'}).onfinish = () => t.el.remove();
@@ -1084,8 +1123,9 @@ function generate(n, noScramble, salt){
     const st=Math.max(1,starsFor()), n=L.n;
     const gain = ((st===3?25:st===2?15:8) + (mode.active/1000 <= Math.max(30, mode.par*3) ? 10 : 0)) * (mode.gates?2:1);
     const afterWin = () => barAdd(gain, ()=>show('vWin'));
-    $('bWords').hidden = !(mode.letters && tray.length>=3);
-    if (mode.letters && tray.length>=3 && !(save.sets||[]).includes(tray.join(''))){ save.sets=(save.sets||[]).concat([tray.join('')]).slice(-30); persist(); }
+    const setKey = mode.letters ? mode.word+'|'+tray.join('') : '';
+    $('bWords').hidden = !mode.letters;
+    if (mode.letters && !(save.sets||[]).includes(setKey)){ save.sets=(save.sets||[]).concat([setKey]).slice(-30); persist(); }
     $('bReplay').hidden = false;
     if (mode.kind==='daily'){
       save.daily[today()]=1; persist();
@@ -1171,7 +1211,7 @@ function generate(n, noScramble, salt){
   $('bReplay').onclick = ()=>{ hide('vWin'); load(L.n, true, mode.spec); };
   $('bRetry').onclick = ()=>{ hide('vFail'); load(L.n, true, mode.spec); };
   $('bStuck').onclick = ()=>{ hide('vStuck'); load(L.n, true, mode.spec); };
-  $('bWords').onclick = ()=>{ hide('vWin'); $('bWords').hidden=true; trayRound(()=>show('vWin'), tray.join('')); tray=[]; };
+  $('bWords').onclick = ()=>{ hide('vWin'); $('bWords').hidden=true; trayRound(()=>show('vWin'), mode.word+'|'+tray.join('')); tray=[]; };
   $('bIntro').onclick = ()=>{ hide('vIntro'); $('introKind').textContent='New on this level'; const t=introThen; introThen=null; if (t) t(); };
   $('bLevels').onclick = ()=>{
     const top=Math.max(save.max, L.n);
@@ -1424,15 +1464,18 @@ function generate(n, noScramble, salt){
   const VAL={a:1,b:3,c:3,d:2,e:1,f:4,g:2,h:4,i:1,j:8,k:5,l:1,m:3,n:1,o:1,p:3,q:10,r:1,s:1,t:1,u:1,v:4,w:4,x:8,y:4,z:10};
   const wordScore = w => { let s=0; for (const c of w) s+=VAL[c]; return s + Math.max(0,w.length-3)*2 + (w.length>=7?15:0); };
   function canMake(w, letters){ const pool={}; letters.forEach(c=>pool[c]=(pool[c]||0)+1); for (const c of w){ if (!pool[c]) return false; pool[c]--; } return true; }
-  function sevenLetterWord(rng){ dict(); const seven=POP.filter(w=>w.length===7 && new Set(w).size>=6); return seven[Math.floor(rng()*seven.length)]; }
+  // seven-letter words whose letters make at least 50 common words (picked offline from the word list)
+  const GOOD7='plaster stapler parties pirates traipse spectra realist details planets stamper apostle hamster cartels scarlet hardest stapled threads trashed coaster mislead earshot entails panties parents retinas salient roasted senator treason breaths maestro despair diapers praised spaniel wreaths largest mastery rentals parsley players rodents snorted strange blasted inmates loathes posture proteus stalker warmest pastels pasture patches scalper campers fairest marches realism trample waiters betrays gathers lactose markets sidebar slanted admires crashed fathers misread relates stealer storage latrine matches pastime retinal satchel instead partied pirated stained creates hornets shorten sidecar thrones ailment chapter steamer dearest sardine seating teasing harpies magnets seminal stomper tankers disable onstage persona primate rattles rematch starlet startle trained charted leotard morales oracles peanuts sampled actress amulets darkest earnest eastern editors labored masters nearest painter pleaser relapse repaint shatter steroid streams therapy threats travels gestapo harvest maidens matters permits postage scatter striped tackles wonders deposit hydrate packets portals ratings staring thermal thready topside townies central detours elastic erasing granted marines patrons remains rousted seminar stalked armpits crafted garment granite impaled monster scalped sprayed stamped tearing trashes leopard mineral oranges paroled respond roadies soldier breadth cashier filters marbles readily sealing sparkle spoiled stifler sweater tadpole article bravest cartons dancers germans lambert landers periods recital slander stables veritas artiste baronet certain comrade crusade dangers floater gardens grasped miracle rations reclaim resting servant special stinger brained breasts claimed compare earthly gelatin genital gravest hostage isolate medical notices planted reading rotates section starved toaster watches winters adviser battles capture cramped dealing hardens leading mistake posters rathole replica saluted smarter started stellar another epsilon mindset mothers scorned scoured smother sparing tailors tamales thermos aspects bangers bloated charges elapsed ignores lasting loathed pleased shapely shorted signore slacker spackle stomped actions authors dealers lawyers leaders loafers located natives panther persist powders priests reality stripes targets wasting blather capsule carmine charmed factors gunshot marched migrate notepad nutcase patents preachy punters ragtime samples setback shotgun stealth stormed triceps upscale corsage dialect fainter floated gambler greatly hackers inflate meanest montage natured romance snifter stomach tangled upstage blondes candles castles climate coldest handles insured kindest nitrous painted pasties phrases probate shafted skaters spoiler streaks tragedy watcher weapons brigade fondest hairnet hearted honesty inspect martins notches pointer polecat protein surgeon talents tarnish teaming tracked wiretap aimless aroused aunties bearing bustier clamped creased entries forbade greased holiest hostile hunters imports laddies longest plastic poacher poorest screams skating staking stalled starred stepson tongues updates wildest cheater crashes forties hernias holders matured neutral paisley praises readout rosebud stature teacher unearth alerted altered bothers cretins destroy finders friends garters headset holster legions mortals penalty platter pointed postman realise related tampons turnips wallets abreast asunder bolster broiled courted credits cronies flirted glances hoisted leaping lobster mangled mangoes phonies promise reaches sparked spawned stardom steamed surname tearful toenail topless trifled tropics weirdos withers bangles bankers breathe casting created debates dispute dowager empathy flashed leather methods minutes parting plagues posting prevail reacted reveals several smeared sorting spinach storing tapered towards clients crowned enraged grenade hangers hosting lesbian matched options outrage peasant potions protest savored spotter stacked stagger stately timbers torches wartime abdomen angelus bluster bracket butlers candies chatter display endorse ethanol flatbed healers inhaled intrude larceny latched morgues nodules notable oedipal pistols pothead raiders rebound replace shifter sputnik teaches tendons urinate violets adoring ambient bruised burdens charter chimera closure durable fasting fragile hatches kidnaps loudest mobster patched patties payment phasing refusal reports richest rotated shaping simpler solvent sterile anytime attends baskets cameras crawled darling daytime defiant defrost dormant emerald eroding fainted feather helipad ignored lingers margins mourned nostril pattern pistons prayers profits roaming shouted slither speaker stashed strides trading wangler wearing weather wrangle attired beating boarder boulder broader callers caskets cellars chamber charlie cholera clothes crasher density destiny detract eternal ethical exports flatter hassled hooters impacts leaving mounted noticed perhaps pigeons pounder princes produce reminds reshoot scalpel sharper shooter slashed slasher slavery staffer staying stumper tallied tippers untamed accepts anymore caverns cruised dailies defeats dilated fireman frigate glanced gristle handler implant imposed inflame literal meteors orbital rattled replies sapiens signora slayers smaller soaring spreads surface tripled undergo amongst blanket bondage counter damsels deathly drafted dragons drastic dwarves fearing launder listens loading menorah nuclear obscure preside printed rallied recount repairs saintly saucers shackle stories unarmed unclear upstate vinegar adverse astound bandits bedpans blarney boarded boilers bracken busting calorie catches charley cheaper creamed crewman crystal faucets foreman foresaw general inhaler lentils meadows operate outside paddles pampers parrots pitches present private purpose raptors routine scouted serpent sobered spacing sprouts staunch tedious toasted transit whereas wronged admired applies blaring bristol caramel cleared counted declare default depicts desktop dilemma drawing fingers fishnet flowers fringes hangout heating impulse inroads ladders midgets noodles obliged pardons peaches plating rafting rawhide rituals scarred sharply slowing spirals sticker suction throats trapped watered braided caliber calibre carting charged decorum deflate despite diploma dissent federal fortune interns learned lusting majesty masseur openers palaces partner passing pianist precise recipes slapped spatial touches tracing trailer vendors wharves apricot baddest belongs booster catcher clapper creator dashing ditches doubles elegant garnish gliders gravely hammers hastily hotline implore laptops machine patient persons predict reactor reasons reduces rescued scaring secured seniors shading sharing skeptic tribune turbine veteran vintage violent whistle yearned accents almonds beakers beavers beggars cahoots capitol chemist cordial deplore diaries drawers eagerly fillets finagle forgets founder gastric haunted keycard lackeys matinee overlap pillars praying puritan rewards rotunda scourge slowest snipers spewing stating strains strikes stymied swamped tasting topical tougher trainee tsunami washout western alarmed armored battery bayonet belated bracing bridges brisket carries carrots corpses cowards dentist derives drained entrust goblins jackets leaking mandate manhole mittens mustang network nickels process revised scarier slammer smashed smitten stirred stumble tension thrives totaled upgrade voltage admirer aerosol aground allergy angrily autopsy avenger beatnik careful clearly demonic dueling empties explain factory females fertile gallery golfers graders heroics hombres impeach indulge intends largely lasagne lesions lowered madness married mermaid orphans pinches pockets protons pushing regards removal rockets snapper snicker spanked spliced spotted stabbed staging standup stooped stopped studies tickles toughen trellis trouble violate watched weakest whisper wracked amounts audible beastie bragged budgets cabinet cashing chasing clothed failure farther fielder flaring grander hearing install lashing majored melting motives pencils prowess pyramid reached routing sanders scarves seconds sleight sunrise tabloid tackled tempers theorem touring trouser washing wealthy witness'.split(' ');
+  function sevenLetterWord(rng){ return GOOD7[Math.floor(rng()*GOOD7.length)]; }
 
   /* ---------- letter tiles inside levels ---------- */
   const isLetterLevel = n => n>=5 && n%5===0;
   let tray=[];
   function assignLetters(n){
     const rng=mulberry32(n*7349+11);
-    const w=sevenLetterWord(rng);
-    const letters=shuffle([...w], rng);
+    const w=sevenLetterWord(rng); mode.word=w;
+    // vowels go first so they land on the safest tiles
+    const letters=shuffle([...w], rng).sort((a,b)=>('aeiou'.includes(b)?1:0)-('aeiou'.includes(a)?1:0));
     // prefer tiles whose own route leaves the board, so a careful player can keep every letter
     const safe = t => { const tr=trace(t.q,t.r,t.d,L.R,(x,y)=>fixed.has(key(x,y))?1:0,featAt,false); return tr.end!=='pit'; };
     const all=shuffle([...tiles.values()], rng);
@@ -1460,11 +1503,13 @@ function generate(n, noScramble, salt){
   }
   /* letter wheel: swipe across letters and lift to enter the word; single taps build a word for Enter */
   let wheelPos=[];
+  // a carved letter tile: thick base, warm gradient face, bevel highlight and soft shadow
+  const LT_SVG = '<svg class="ltart" viewBox="-50 -56 100 118"><path class="shadow" d="'+FACE+'" transform="translate(0 11) scale(1.02)"/><path class="base" d="'+FACE+'" transform="translate(0 7)"/><path class="face" d="'+FACE+'"/><path class="bevel" d="'+INNER+'" transform="scale(1.12)"/><path class="shine" d="M-30 -20 L0 -38 L30 -20" /></svg>';
   function buildWheel(){
     const wrap=$('wLetters'), D=wrap.clientWidth||280, n=W.letters.length, R=D/2-40;
     wheelPos = W.letters.map((c,i)=>{ const a=(-90+i*360/n)*Math.PI/180; return [D/2+R*Math.cos(a), D/2+R*Math.sin(a)]; });
     wrap.innerHTML = '<svg class="wline" viewBox="0 0 '+D+' '+D+'"><polyline id="wPoly" points=""/></svg>' +
-      W.letters.map((c,i)=>'<div class="lt" data-i="'+i+'" style="left:'+wheelPos[i][0].toFixed(1)+'px;top:'+wheelPos[i][1].toFixed(1)+'px"><span>'+c.toUpperCase()+'</span><small>'+VAL[c]+'</small></div>').join('');
+      W.letters.map((c,i)=>'<div class="lt'+(W.gold&&W.gold[i]?' gold':'')+'" data-i="'+i+'" style="left:'+wheelPos[i][0].toFixed(1)+'px;top:'+wheelPos[i][1].toFixed(1)+'px">'+LT_SVG+'<span>'+c.toUpperCase()+'</span><small>'+VAL[c]+'</small></div>').join('');
   }
   function drawWheel(fx,fy){
     document.querySelectorAll('#wLetters .lt').forEach((el,i)=>el.classList.toggle('on', W.picked.includes(i)));
@@ -1499,14 +1544,14 @@ function generate(n, noScramble, salt){
   $('wLetters').addEventListener('pointercancel', wheelUp);
   $('wCur').onclick = ()=>{ W.picked.pop(); renderWords(); };
   $('wClear').onclick = ()=>{ W.picked=[]; renderWords(); };
-  $('wShuffle').onclick = ()=>{ W.letters=shuffle(W.letters.slice(), Math.random); W.picked=[]; buildWheel(); renderWords(); };
+  $('wShuffle').onclick = ()=>{ const ix=shuffle(W.letters.map((_,i)=>i), Math.random); W.letters=ix.map(i=>W.letters[i]); if (W.gold) W.gold=ix.map(i=>W.gold[i]); W.picked=[]; buildWheel(); renderWords(); };
   function enterWord(){
     const w=W.picked.map(i=>W.letters[i]).join('');
     const bad = msg => { $('wCur').classList.remove('shake'); void $('wCur').offsetWidth; $('wCur').classList.add('shake'); toast(msg); sfx.block(0); setTimeout(()=>{ if (W){ W.picked=[]; renderWords(); } }, 380); };
     if (w.length<3) return bad('Words need at least 3 letters.');
     if (!dict().has(w)) return bad('\u201c'+w.toUpperCase()+'\u201d isn\u2019t in the word list.');
     if (W.found.some(f=>f.w===w)) return bad('You already found that one.');
-    const s=wordScore(w); W.found.unshift({w,s}); W.score+=s; W.picked=[];
+    const s=wordScore(w) + (W.gold ? W.picked.reduce((a,i)=>a+(W.gold[i]?VAL[W.letters[i]]:0),0) : 0); W.found.unshift({w,s}); W.score+=s; W.picked=[];
     sfx.pop(Math.min(12,w.length*2));
     $('wCur').classList.remove('good'); void $('wCur').offsetWidth; $('wCur').classList.add('good');
     if (W.onWord) W.onWord(w,s);
@@ -1515,17 +1560,27 @@ function generate(n, noScramble, salt){
   $('wEnter').onclick = enterWord;
   $('wDone').onclick = ()=>{ hide('vWord'); const end=W.onDone; W=null; if (end) end(); };
 
+  // a saved set is "word|kept". Older saves hold only the kept letters, so pick the best word that contains them.
+  function parseSet(set){
+    if (set.includes('|')){ const [w,k]=set.split('|'); return {word:w, kept:k}; }
+    let best=GOOD7[0], bn=-1;
+    for (const w of GOOD7){ const pool=[...w]; let n=0; for (const c of set){ const i=pool.indexOf(c); if (i>=0){ pool.splice(i,1); n++; } } if (n>bn){ bn=n; best=w; } }
+    return {word:best, kept:set};
+  }
   function trayRound(then, set){
-    const letters=[...set];
-    openWords({title:'Spell with your letters', sub:'Letters you collected in a level. Swipe across letters and lift to play a word.',
-      letters, goal:()=>'Honey: 3 at 10 points, 6 at 25, 10 at 45',
+    const {word, kept}=parseSet(set);
+    const letters=shuffle([...word], Math.random);
+    const pool=[...kept]; const gold=letters.map(c=>{ const i=pool.indexOf(c); if (i>=0){ pool.splice(i,1); return true; } return false; });
+    const nk=gold.filter(Boolean).length;
+    openWords({title:'Spell with your letters', sub:(nk? 'Gold letters are the '+nk+' you kept. They score double. ' : '')+'Swipe across letters and lift to play a word.',
+      letters, gold, goal:()=>'Honey: 3 at 10 points, 6 at 25, 10 at 45',
       onDone:()=>{ const s=W0.score; const i=(save.sets||[]).indexOf(set); if (i>=0){ save.sets.splice(i,1); persist(); } reward(s>=45?10:s>=25?6:s>=10?3:0, s+' points', then); }});
     const W0=W;
   }
   function combRound(){
     const rng=mulberry32((Date.now()>>>0));
     const w=sevenLetterWord(rng); const letters=shuffle([...w], rng);
-    const total=POP.filter(x=>canMake(x,letters)).length;
+    dict(); const total=POP.filter(x=>canMake(x,letters)).length;
     openWords({title:'Honeycomb', sub:'Swipe across letters and lift to play a word. Each letter once per word.', letters,
       goal:()=>'Honey: 3 at 15 points, 6 at 35, 10 at 60 · '+W.found.length+' of about '+total+' common words',
       onDone:()=>{ const s=W0.score; reward(s>=60?10:s>=35?6:s>=15?3:0, s+' points', null); }});
