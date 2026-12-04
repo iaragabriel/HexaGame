@@ -344,7 +344,10 @@ const DIR_COLORS = ['#f6b84b','#8fd77f','#5fc6e8','#b39af2','#f28cb8','#f2875a']
 const key = (q,r) => q + ',' + r;
 const unkey = k => k.split(',').map(Number);
 const hexDist = (q,r) => (Math.abs(q) + Math.abs(r) + Math.abs(q+r)) / 2;
-const MECH = {stones:8, arrows:10, rotators:12, pits:14, holes:16, crumble:18, docks:22, portals:24};
+const MECH = {stones:8, arrows:10, rotators:12, pits:14, holes:16, crumble:18, carousels:20, docks:22, portals:24};
+/* Carousel: a machine that carries the tiles on its pattern cells one step clockwise around itself, turning them with it.
+   pattern 2 = swap across it, 3 = every other neighbor, 6 = the whole ring. Cells listed in clockwise order. */
+const carCells = (q,r,p,o) => { const st=6/p, out=[]; for (let i=0;i<p;i++){ const j=((o - i*st)%6+6)%6; out.push([q+DIRS[j][0], r+DIRS[j][1]]); } return out; };
 // gate levels: harder special boards with colored exit gates on the rim, worth double rewards
 const isGateLevel = n => n>=34 && n%10===4;
 function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
@@ -390,6 +393,7 @@ function params(n){
     crumble: f(MECH.crumble, 3, 10),
     docks: f(MECH.docks, 2, 16),
     rotators: f(MECH.rotators, 2, 20),
+    carousels: f(MECH.carousels, 2, 24),
     portals: f(MECH.portals, 2, 30),
     gates: isGateLevel(n),
   };
@@ -397,8 +401,9 @@ function params(n){
 /* Greedy solver. Every move it makes only removes a tile or turns a crumble tile into a hole (a new way out),
    and a tile that stops in a dock is sent on at once, so if this clears the board the level is solvable. */
 function solve(B){
-  const tiles=new Map(B.tiles.map(t=>[key(t.q,t.r),t.d]));
-  const solid=new Set([...B.stones,...B.rotators].map(([q,r])=>key(q,r)));
+  // try tiles in the order they were built (the greedy pass is not order-free when crumble tiles are involved)
+  const tiles=new Map(B.tiles.slice().sort((a,b)=>(a.id??0)-(b.id??0)).map(t=>[key(t.q,t.r),t.d]));
+  const solid=new Set([...B.stones,...B.rotators,...(B.cars||[])].map(([q,r])=>key(q,r)));
   const feats=new Map(B.feats.map(([q,r,f])=>[key(q,r),f]));
   const cellAt=(x,y)=>{const k=key(x,y); return solid.has(k)||tiles.has(k)?1:0;};
   const featAt=(x,y)=>feats.get(key(x,y))||null;
@@ -449,6 +454,18 @@ function generate(n, noScramble, salt){
     // keep rotators from touching each other's ring of features
     const nearRot = new Set(); rotators.forEach(k=>{const [q,r]=unkey(k); DIRS.forEach(([a,b])=>nearRot.add(key(q+a,r+b)));});
     for (let i=pool.length-1;i>=0;i--) if (nearRot.has(pool[i])) pool.push(...pool.splice(i,1)); // push to back
+    // carousels: a center plus pattern cells, all on the board and clear of stones, rotators and their rings
+    const cars=[], carUsed=new Set();
+    for (let c=0; c<p.carousels; c++){
+      for (const k of shuffle(pool.slice(), rng)){
+        const [q,r]=unkey(k), pat=[2,3,6][Math.floor(rng()*3)], o=Math.floor(rng()*6), cells=carCells(q,r,pat,o).map(([a,b])=>key(a,b));
+        const bad = x => !shape.has(x) || stones.includes(x) || rotators.includes(x) || nearRot.has(x) || carUsed.has(x);
+        if (bad(k) || cells.some(bad)) continue;
+        cars.push([q,r,pat,o]); carUsed.add(k); cells.forEach(x=>carUsed.add(x)); DIRS.forEach(([a,b])=>carUsed.add(key(q+a,r+b)));
+        break;
+      }
+    }
+    for (let i=pool.length-1;i>=0;i--) if (carUsed.has(pool[i])) pool.splice(i,1);   // no features on a carousel's cells
     const feats = new Map();
     take(p.arrows).forEach(k=>feats.set(k,{t:'arrow', d:Math.floor(rng()*6)}));
     take(p.pits).forEach(k=>feats.set(k,{t:'pit'}));
@@ -466,9 +483,10 @@ function generate(n, noScramble, salt){
       for (const k of shape){ const [q,r]=unkey(k); DIRS.forEach(([a,b],d)=>{ const nk=key(q+a,r+b); if (!shape.has(nk)){ if (!rim.has(nk)) rim.set(nk,[]); rim.get(nk).push(d); } }); }
       for (const [nk,ds] of rim) if (rng()<.55) feats.set(nk,{t:'gate', c:ds[Math.floor(rng()*ds.length)]});
     }
-    const reserved = new Set([...stones, ...rotators, ...feats.keys()]);
+    const carKeys = cars.map(([q,r])=>key(q,r));
+    const reserved = new Set([...stones, ...rotators, ...carKeys, ...feats.keys()]);
     const cells = [...shape].filter(k=>!reserved.has(k)).map(unkey);
-    const solidBase = new Set([...stones, ...rotators]);
+    const solidBase = new Set([...stones, ...rotators, ...carKeys]);
     const featAt = (x,y) => feats.get(key(x,y)) || null;   // crumble tiles count as open floor while building
     for (let a=0; a<6; a++){
       const occ = new Set(solidBase);
@@ -487,16 +505,17 @@ function generate(n, noScramble, salt){
         let pick;
         if (rng()<p.bias){ const m=Math.max(...cand.map(c=>c.deps)); const top=cand.filter(c=>c.deps===m); pick=top[Math.floor(rng()*top.length)]; }
         else pick = cand[Math.floor(rng()*cand.length)];
-        occ.add(key(q,r)); tiles.push({q,r,d:pick.d});
+        occ.add(key(q,r)); tiles.push({q,r,d:pick.d,id:tiles.length});
       }
-      const B = {R:shape, tiles, stones:stones.map(unkey), rotators:rotators.map(unkey), feats:[...feats].map(([k,f])=>[...unkey(k),f])};
+      const B = {R:shape, tiles, stones:stones.map(unkey), rotators:rotators.map(unkey), cars:cars.map(c=>[c[0],c[1]]), carDefs:cars, feats:[...feats].map(([k,f])=>[...unkey(k),f])};
       const s = solve(B);
       if (!s.ok) continue;
       const fkeys = [...feats].filter(([k,f])=>f.t!=='gate').map(([k])=>k);
       const featUsed = fkeys.filter(k=>s.used.has(k)).length;
       const rotUse = rotators.reduce((acc,k)=>{const [q,r]=unkey(k); return acc + DIRS.filter(([x,y])=>tiles.some(t=>t.q===q+x&&t.r===r+y)).length;},0);
       const allUsed = featUsed === fkeys.length;
-      const score = tiles.length + 4*featUsed + rotUse + (allUsed?30:0) + (layout>=8?-50:0);
+      const carUse = cars.reduce((acc,[q,r,pt,o])=>acc + carCells(q,r,pt,o).filter(([x,y])=>tiles.some(t=>t.q===x&&t.r===y)).length,0);
+      const score = tiles.length + 4*featUsed + rotUse + 2*carUse + (allUsed?30:0) + (layout>=8?-50:0);
       if (!best || score>best.score) best = {...B, score, allUsed, taps:s.moves};
     }
     if (best && best.allUsed && layout>=1) break;
@@ -504,7 +523,7 @@ function generate(n, noScramble, salt){
   // Rotators: scramble the arrows around each one; turning it the right number of times restores a solvable board.
   const tmap = new Map(best.tiles.map(t=>[key(t.q,t.r),t]));
   // Pick the scramble that leaves the most tiles around the rotator aimed straight at an obstacle.
-  const fixedSolid = new Set([...best.stones, ...best.rotators].map(([q,r])=>key(q,r)));
+  const fixedSolid = new Set([...best.stones, ...best.rotators, ...best.cars].map(([q,r])=>key(q,r)));
   const featMap = new Map(best.feats.map(([q,r,f])=>[key(q,r),f]));
   const facesObstacle = t => { const tr=trace(t.q,t.r,t.d,shape,(x,y)=>fixedSolid.has(key(x,y))||tmap.has(key(x,y))?1:0,(x,y)=>featMap.get(key(x,y))||null,true); return tr.end==='blocked' && tr.at && fixedSolid.has(key(...tr.at)) ? 2 : tr.end==='blocked' ? 1 : 0; };
   let rotTaps = 0; const rotTurns = [];
@@ -517,10 +536,24 @@ function generate(n, noScramble, salt){
     if (ring.length) rotTaps += bestK;
     rotTurns.push(ring.length ? bestK : 0);
   });
-  // each rotator gets the turns the solution needs, plus a spare or two on easier levels
+  // Carousels: carry their tiles k steps counterclockwise; k clockwise taps put them back.
+  const carTurns = [];
+  if (!noScramble) best.carDefs.forEach(([q,r,pt,o])=>{
+    const cells=carCells(q,r,pt,o).map(([a,b])=>key(a,b)), st=6/pt;
+    const snap=()=>cells.map(c=>tmap.get(c)||null);
+    const place=(arr)=>{ cells.forEach(c=>tmap.delete(c)); arr.forEach((t,i)=>{ if (!t) return; const [a,b]=unkey(cells[i]); t.q=a; t.r=b; tmap.set(cells[i],t); }); };
+    const orig=snap(), origD=orig.map(t=>t&&t.d);
+    if (!orig.some(Boolean)){ carTurns.push(0); return; }
+    const shiftBy=k=>{ const arr=cells.map((_,i)=>orig[((i+k)%pt+pt)%pt]); arr.forEach((t,i)=>{ if (t) t.d=(origD[orig.indexOf(t)]+st*k)%6; }); place(arr); };
+    let bestK=1, bestS=-1;
+    for (let k=1;k<pt;k++){ shiftBy(k); const sc=snap().reduce((a,t)=>a+(t?facesObstacle(t):0),0)+rng()*.5; if (sc>bestS){bestS=sc; bestK=k;} }
+    shiftBy(bestK); rotTaps += bestK; carTurns.push(bestK);
+  });
+  // each device gets the turns the solution needs, plus a spare or two on easier levels
   const slack = n<40 ? 2 : n<80 ? 1 : 0;
   const rotators = best.rotators.map(([q,r],i)=>[q,r,(noScramble?0:(rotTurns[i]||0))+slack]);
-  return {R, shape:[...shape].map(unkey), stones:best.stones, rotators, feats:best.feats, tiles:best.tiles, par:best.taps+rotTaps, gates:!!P.gates};
+  const carousels = best.carDefs.map(([q,r,pt,o],i)=>[q,r,pt,o,(noScramble?0:(carTurns[i]||0))+slack]);
+  return {R, shape:[...shape].map(unkey), stones:best.stones, rotators, carousels, feats:best.feats, tiles:[...tmap.values()], par:best.taps+rotTaps, gates:!!P.gates};
 }
 /* ===== END GENERATOR ===== */
 
@@ -622,7 +655,15 @@ function generate(n, noScramble, salt){
       '<g fill="#d9bd8f"><path d="M-30 -20L-8 -30L-2 -12L-22 -4Z"/><path d="M4 -34L26 -22L20 -2L2 -10Z"/><path d="M-34 4L-18 0L-12 20L-30 22Z"/><path d="M-6 -4L16 4L10 28L-8 18Z"/><path d="M22 6L36 10L32 26L16 28Z"/></g>'+
       '<g fill="#6e5233"><circle cx="-14" cy="-38" r="2.5"/><circle cx="30" cy="-6" r="2"/><circle cx="-24" cy="34" r="2.5"/><circle cx="6" cy="40" r="2"/></g></svg>';
   }
-  function fixedSVG(type, turns){
+  function fixedSVG(type, turns, pat, o){
+    if (type==='car'){
+      // carousel: a brass hub with claws reaching to the cells it carries, and its turns left in the middle
+      const st=6/pat; let arms='';
+      for (let i=0;i<pat;i++){ const j=((o - i*st)%6+6)%6; arms+='<g transform="rotate('+ANG[j]+')"><path d="M12 0H36" stroke="#f0c46a" stroke-width="7" stroke-linecap="round"/><path d="M33 -8L41 0L33 8" fill="none" stroke="#f0c46a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></g>'; }
+      return VB+'<path d="'+FACE+'" transform="translate(0 5)" fill="#1a1208"/><path d="'+FACE+'" fill="#4a3a1e" stroke="#b08a43" stroke-width="2"/>'+
+        '<g class="arms">'+arms+'<circle r="21" fill="#6b5226" stroke="#f0c46a" stroke-width="3"/><path d="M-8 -16A18 18 0 0 1 16 -8" fill="none" stroke="#ffe3a3" stroke-width="3" stroke-linecap="round"/><path d="M11 -13L16 -8L10 -4" fill="none" stroke="#ffe3a3" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g>'+
+        '<text class="turns" y="9" text-anchor="middle" font-size="23" font-weight="800" fill="'+(turns>0?'#fff':'#ff8f8f')+'" font-family="system-ui,sans-serif">'+(turns==null?'':turns)+'</text></svg>';
+    }
     if (type==='stone') return VB+'<path d="'+FACE+'" transform="translate(0 5)" fill="#0a171c"/><path d="'+FACE+'" fill="#3d5a62"/><path d="'+FACE+'" fill="url(#gloss)"/><g fill="#2c464d"><circle cx="-12" cy="-10" r="5"/><circle cx="13" cy="4" r="7"/><circle cx="-6" cy="16" r="4"/></g></svg>';
     if (type==='glass') return VB+'<path d="'+FACE+'" transform="translate(0 5)" fill="#9fe3f0" fill-opacity=".18"/><path d="'+FACE+'" fill="#bdeef7" fill-opacity=".38" stroke="#dff7fc" stroke-width="3.5"/><path d="'+FACE+'" fill="url(#gloss)"/>'+
       '<path d="M-6 -44L-2 -18L-20 -6L-38 -12M-2 -18L16 -10L34 -22M16 -10L12 12L30 26M12 12L-10 18L-14 42M-10 18L-36 14" fill="none" stroke="rgba(255,255,255,.75)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -664,12 +705,13 @@ function generate(n, noScramble, salt){
     docks:{title:'Docks', text:'A tile that slides into a dock stops there and waits, which frees its old spot. Tap it again to send it on its way.', art:()=>ART(FEAT_SVG.dock())},
     portals:{title:'Portals', text:'A tile that slides into a portal comes out of the portal with the same color and keeps going the same way. Press and hold a tile to see where it jumps.', art:()=>ART(FEAT_SVG.portal(0,{id:0}))},
     gates:{title:'Gate level', text:'Colored gates sit around the edge. A gate only lets out a tile of its own color; any other tile bounces back and costs a heart. Plain edges still let everything out. Gate levels pay double honey and prize points.', art:()=>ART(FEAT_SVG.gate(0))},
+    carousels:{title:'Carousels', text:'A carousel carries tiles around itself. Each tap moves every tile on its claws one step clockwise, turning them with it. Two claws swap tiles, three cycle them, six turn the whole ring. The number is how many turns it has left.', art:()=>ART(strip(fixedSVG('car',3,3,0)))},
     rotators:{title:'Rotators', text:'Tap a rotator to turn every tile touching it one notch clockwise. The number in the middle is how many turns it has left, so spend them carefully.', art:()=>ART(strip(fixedSVG('rot',3)))},
   };
   function maybeIntro(n){
     // introduce each mechanic the first time a level actually contains it
     const ft = new Set([...feats.values()].map(f=>f.t)), fx = new Set([...fixed.values()].map(f=>f.type));
-    const has = {stones:fx.has('stone'), rotators:fx.has('rot'), arrows:ft.has('arrow'), pits:ft.has('pit'), holes:ft.has('hole'), crumble:ft.has('crumble'), docks:ft.has('dock'), portals:ft.has('portal'), gates:ft.has('gate')};
+    const has = {stones:fx.has('stone'), rotators:fx.has('rot'), carousels:fx.has('car'), arrows:ft.has('arrow'), pits:ft.has('pit'), holes:ft.has('hole'), crumble:ft.has('crumble'), docks:ft.has('dock'), portals:ft.has('portal'), gates:ft.has('gate')};
     for (const m of Object.keys(MECH).concat(['gates'])){
       if ((m in has ? has[m] : n===MECH[m]) && !save.seen[m]){
         const I=INTROS[m]; $('introTitle').textContent=I.title; $('introText').textContent=I.text; $('introArt').innerHTML=I.art();
@@ -693,9 +735,10 @@ function generate(n, noScramble, salt){
     L = {n, R:new Set(g.shape.map(([q,r])=>key(q,r))), shape:g.shape};
     tiles = new Map(); fixed = new Map(); feats = new Map(g.feats.map(([q,r,f])=>[key(q,r),f]));
     $('tiles').innerHTML='';
-    for (const t of g.tiles){ const tt={q:t.q,r:t.r,d:t.d}; tt.el=makeTile(tt); tiles.set(key(t.q,t.r), tt); }
+    for (const t of g.tiles){ const tt={q:t.q,r:t.r,d:t.d,id:t.id}; tt.el=makeTile(tt); tiles.set(key(t.q,t.r), tt); }
     const addFixed=(list,type)=>list.forEach(([q,r])=>{ const el=document.createElement('div'); el.className='tile fixed '+type; el.innerHTML='<div class="in">'+fixedSVG(type)+'</div>'; $('tiles').appendChild(el); fixed.set(key(q,r),{q,r,type,el}); });
-    addFixed(g.stones,'stone'); addFixed(g.rotators,'rot');
+    addFixed(g.stones,'stone'); addFixed(g.rotators,'rot'); addFixed(g.carousels||[],'car');
+    (g.carousels||[]).forEach(([q,r,pat,o,n])=>{ const f=fixed.get(key(q,r)); Object.assign(f,{pat,o,turns:n}); f.el.firstChild.innerHTML=fixedSVG('car',n,pat,o); });
     g.rotators.forEach(([q,r,n])=>{ const f=fixed.get(key(q,r)); f.turns=n; f.el.firstChild.innerHTML=fixedSVG('rot',n); });
     crumbs = new Map();
     g.feats.filter(f=>f[2].t==='crumble').forEach(([q,r])=>{ const el=document.createElement('div'); el.className='tile crumb'; el.innerHTML='<div class="in">'+crumbleSVG()+'</div>'; $('tiles').prepend(el); crumbs.set(key(q,r),{q,r,el}); });
@@ -920,6 +963,36 @@ function generate(n, noScramble, salt){
     afterMove();
   }
 
+  const carKeys = f => carCells(f.q,f.r,f.pat,f.o).map(([a,b])=>key(a,b));
+  // carry the tiles on a carousel's cells k steps clockwise (no animation; used by searches and by the real turn)
+  function carShift(f,k){
+    const cells=carKeys(f), st=6/f.pat, cur=cells.map(c=>tiles.get(c)||null);
+    cells.forEach(c=>tiles.delete(c));
+    cur.forEach((t,i)=>{ if (!t) return; const nk=cells[(i+k)%f.pat]; [t.q,t.r]=unkey(nk); t.d=((t.d-st*k)%6+6)%6; tiles.set(nk,t); });
+    return cur;
+  }
+  function turnCarousel(f){
+    if (!(f.turns>0)){ f.el.firstChild.animate([{transform:'translateX(0)'},{transform:'translateX(-4px)'},{transform:'translateX(4px)'},{transform:'translateX(0)'}],{duration:240}); toast('This carousel has no turns left.'); sfx.block(0); return; }
+    if (carKeys(f).some(c=>{ const t=tiles.get(c); return t && t.el.classList.contains('moving'); })) return;
+    mode.moves++; f.turns--;
+    const tx=f.el.querySelector('.turns'); if (tx){ tx.textContent=f.turns; if (!f.turns) tx.setAttribute('fill','#ff8f8f'); }
+    const st=6/f.pat, [ccx,ccy]=pxOf(f.q,f.r), DUR=420;
+    const arms=f.el.querySelector('.arms'); if (arms) arms.animate([{transform:'rotate(0deg)'},{transform:'rotate('+(60*st)+'deg)'}],{duration:DUR,easing:'cubic-bezier(.45,0,.3,1.2)'});
+    const before=carKeys(f).map(c=>tiles.get(c)||null).map(t=>t && [t, ...pxOf(t.q,t.r)]);
+    carShift(f,1);
+    tone(300,520,.12,'triangle',.07); tone(520,380,.1,'triangle',.05,.28);
+    before.forEach(b=>{ if (!b) return; const [t,x0,y0]=b, [x1,y1]=pxOf(t.q,t.r);
+      placeEl(t.el,t.q,t.r);
+      const inner=t.el.firstChild; inner.getAnimations().forEach(a=>a.cancel()); inner.innerHTML=tileSVG(t.d,t.letter);
+      // ride the arc around the hub, turning with it, lifted a little like it's being carried
+      const a0=Math.atan2(y0-ccy,x0-ccx), rad=Math.hypot(x0-ccx,y0-ccy); let a1=Math.atan2(y1-ccy,x1-ccx); while (a1<a0) a1+=2*Math.PI;
+      const kf=[]; for (let i=0;i<=8;i++){ const u=i/8, a=a0+(a1-a0)*u, x=ccx+rad*Math.cos(a)-x1, y=ccy+rad*Math.sin(a)-y1;
+        kf.push({transform:tf(x,y,-60*st*(1-u), 1+.12*Math.sin(Math.PI*u)), offset:u}); }
+      t.el.classList.add('moving');
+      inner.animate(kf,{duration:DUR, easing:'cubic-bezier(.45,0,.3,1)'}).onfinish=()=>t.el.classList.remove('moving');
+    });
+    setTimeout(afterMove, DUR*.6);
+  }
   function turnRotator(f){
     if (!(f.turns>0)){ f.el.firstChild.animate([{transform:'translateX(0)'},{transform:'translateX(-4px)'},{transform:'translateX(4px)'},{transform:'translateX(0)'}],{duration:240}); toast('This rotator has no turns left.'); sfx.block(0); return; }
     mode.moves++;
@@ -950,7 +1023,7 @@ function generate(n, noScramble, salt){
     const [q,r]=cellFromPoint(px,py), k=key(q,r);
     if (toolTap(q,r)) return;
     const f=fixed.get(k);
-    if (f){ if (f.type==='rot') return turnRotator(f); f.el.firstChild.animate([{transform:'scale(1)'},{transform:'scale(.94)'},{transform:'scale(1)'}],{duration:180}); return; }
+    if (f){ if (f.type==='rot') return turnRotator(f); if (f.type==='car') return turnCarousel(f); f.el.firstChild.animate([{transform:'scale(1)'},{transform:'scale(.94)'},{transform:'scale(1)'}],{duration:180}); return; }
     if (tiles.has(k)){ mode.moves++; moveTile(k); }
   }
 
@@ -1036,8 +1109,8 @@ function generate(n, noScramble, salt){
 
   $('bRestart').onclick = ()=>load(L.n, true, mode.spec);
   /* Hints use the same solver that checks levels, run from the board as it is now, so a hint never leads into a dead end. */
-  const boardNow = () => ({R:L.R, tiles:[...tiles.values()].map(t=>({q:t.q,r:t.r,d:t.d})),
-    stones:[...fixed.values()].filter(f=>f.type==='stone').map(f=>[f.q,f.r]), rotators:[...fixed.values()].filter(f=>f.type==='rot').map(f=>[f.q,f.r]),
+  const boardNow = () => ({R:L.R, tiles:[...tiles.values()].map(t=>({q:t.q,r:t.r,d:t.d,id:t.id})),
+    stones:[...fixed.values()].filter(f=>f.type==='stone').map(f=>[f.q,f.r]), rotators:[...fixed.values()].filter(f=>f.type==='rot').map(f=>[f.q,f.r]), cars:[...fixed.values()].filter(f=>f.type==='car').map(f=>[f.q,f.r]),
     feats:[...feats].map(([k,f])=>[...unkey(k),f])});
   function clearsOut(k){   // does this tap (plus sending it on from any dock) get the tile off the board?
     const t=tiles.get(k); tiles.delete(k); let [q,r]=[t.q,t.r], d=t.d, ok=false, hops=0;
@@ -1214,7 +1287,8 @@ function generate(n, noScramble, salt){
     }
     if (armed==='drill'){
       const f=feats.get(k), onBoard=L.R.has(k);
-      if (!onBoard || tiles.has(k) || fixed.has(k) || (f && (f.t==='pit'||f.t==='hole'||f.t==='portal'))){ toast(tiles.has(k)||fixed.has(k) ? 'Drill an empty space, not a tile or stone.' : 'Tap an empty board space to drill.'); return true; }
+      const onCar=[...fixed.values()].some(x=>x.type==='car' && carKeys(x).includes(k));
+      if (!onBoard || onCar || tiles.has(k) || fixed.has(k) || (f && (f.t==='pit'||f.t==='hole'||f.t==='portal'))){ toast(tiles.has(k)||fixed.has(k) ? 'Drill an empty space, not a tile or stone.' : 'Tap an empty board space to drill.'); return true; }
       spend('drill'); feats.set(k,{t:'hole'}); if (crumbs.has(k)) breakCrumble(k,0);
       const [bx,by]=pxOf(q,r); shards(bx,by,'#6c8a90',10,'fall',0); tone(180,90,.3,'sawtooth',.06); tone(900,500,.12,'square',.03,.05);
       layout(); afterMove(); return true;
@@ -1241,20 +1315,28 @@ function generate(n, noScramble, salt){
 
   /* Try turning rotators (within their remaining turns, in every combination) to find the fewest turns that make test() true. */
   function rotSearch(test){
-    const rots=[...fixed.values()].filter(f=>f.type==='rot' && f.turns>0).map(f=>({f, ring:DIRS.map(([a,b])=>tiles.get(key(f.q+a,f.r+b))).filter(Boolean)})).filter(x=>x.ring.length);
-    if (!rots.length) return null;
-    const affected=new Map(); rots.forEach(x=>x.ring.forEach(t=>affected.set(t,t.d)));
-    const ks=rots.map(()=>0); let best=null;
+    const devs=[];
+    [...fixed.values()].forEach(f=>{
+      if (!(f.turns>0)) return;
+      if (f.type==='rot' && DIRS.some(([a,b])=>tiles.has(key(f.q+a,f.r+b)))) devs.push({f, period:6});
+      if (f.type==='car' && carKeys(f).some(c=>tiles.has(c))) devs.push({f, period:f.pat});
+    });
+    if (!devs.length) return null;
+    const snap=[...tiles].map(([k,t])=>[k,t,t.q,t.r,t.d]);
+    const restore=()=>{ tiles.clear(); snap.forEach(([k,t,q,r,d])=>{ t.q=q; t.r=r; t.d=d; tiles.set(k,t); }); };
+    const apply=(dv,k)=>{ if (!k) return; if (dv.f.type==='car') carShift(dv.f,k);
+      else DIRS.forEach(([a,b])=>{ const t=tiles.get(key(dv.f.q+a,dv.f.r+b)); if (t) t.d=((t.d-k)%6+6)%6; }); };
+    const ks=devs.map(()=>0); let best=null, tries=0;
     const rec=i=>{
-      if (i===rots.length){ const tot=ks.reduce((a,b)=>a+b,0); if (!tot || (best && tot>=best.tot)) return;
-        affected.forEach((d,t)=>{ let sh=0; rots.forEach((x,j)=>{ if (x.ring.includes(t)) sh+=ks[j]; }); t.d=((d-sh)%6+6)%6; });
-        const ok=test(); affected.forEach((d,t)=>t.d=d); if (ok) best={tot, ks:ks.slice()}; return; }
-      for (let k=0;k<=Math.min(5,rots[i].f.turns);k++){ ks[i]=k; rec(i+1); } ks[i]=0;
+      if (tries>2500) return;
+      if (i===devs.length){ const tot=ks.reduce((a,b)=>a+b,0); if (!tot || (best && tot>=best.tot)) return;
+        tries++; devs.forEach((dv,j)=>apply(dv,ks[j])); const ok=test(); restore(); if (ok) best={tot, ks:ks.slice()}; return; }
+      for (let k=0;k<=Math.min(devs[i].period-1, devs[i].f.turns);k++){ ks[i]=k; rec(i+1); } ks[i]=0;
     };
     rec(0);
     if (!best) return null;
     const j=best.ks.findIndex(k=>k>0);
-    return {f:rots[j].f, k:best.ks[j], total:best.tot};
+    return {f:devs[j].f, k:best.ks[j], total:best.tot};
   }
 
   /* Peek: replay the solver from the current board and number the next safe moves */
