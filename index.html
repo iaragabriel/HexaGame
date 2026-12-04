@@ -156,9 +156,9 @@ button:focus-visible{outline:2px solid var(--honey);outline-offset:3px;border-ra
 .f-pit .teeth path{fill:#ff6f6f;opacity:.85}
 .f-pit .teeth{animation:spin 6s linear infinite;transform-box:view-box}
 @keyframes spin{to{transform:rotate(360deg)}}
-.f-hole .cell{fill:#010506;stroke:#24414a;stroke-width:3}
-.f-hole .lip{fill:none;stroke:rgba(255,255,255,.05);stroke-width:6}
-.f-hole .shade{fill:rgba(0,0,0,.6)}
+.f-hole .cell{fill:url(#holeWall);stroke:#3d6874;stroke-width:3.5}
+.f-hole .lip{fill:none;stroke:rgba(255,255,255,.08);stroke-width:5}
+.f-hole .shade{fill:#000;filter:blur(1px)}
 .shard{position:absolute;left:0;top:0;pointer-events:none;clip-path:polygon(50% 0,100% 80%,10% 100%);z-index:6}
 .tile.crumb{z-index:0}
 .f-dock .cell{fill:rgba(246,184,75,.08);stroke:rgba(246,184,75,.35);stroke-width:2}
@@ -289,6 +289,7 @@ button:focus-visible{outline:2px solid var(--honey);outline-offset:3px;border-ra
     </linearGradient>
     <path id="hexFace" d=""/>
     <linearGradient id="ltFace" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff4dc"/><stop offset=".55" stop-color="#f3dcae"/><stop offset="1" stop-color="#e3c086"/></linearGradient>
+    <linearGradient id="holeWall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000"/><stop offset=".55" stop-color="#06141a"/><stop offset="1" stop-color="#1d3a43"/></linearGradient>
     <linearGradient id="ltGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff1b0"/><stop offset=".5" stop-color="#f7c948"/><stop offset="1" stop-color="#d99a1c"/></linearGradient>
     <linearGradient id="ltFaceOn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe1a0"/><stop offset=".6" stop-color="#f6b84b"/><stop offset="1" stop-color="#e09a2c"/></linearGradient>
     <symbol id="heart" viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.6-9.3C1 8.4 3 5 6.5 5c2 0 3.6 1.1 4.5 2.6h2C13.9 6.1 15.5 5 17.5 5 21 5 23 8.4 21.6 11.7 19.5 16.4 12 21 12 21z" fill="#ff7a8a"/></symbol>
@@ -708,7 +709,7 @@ function generate(n, noScramble, salt, opts){
   const FEAT_SVG = {
     arrow: d => '<g class="f-arrow"><path class="cell" d="'+FACE+'"/><g transform="rotate('+ANG[d]+')"><path class="chev" d="M-20 -13L-7 0L-20 13M-2 -13L11 0L-2 13"/></g></g>',
     pit: () => '<g class="f-pit"><path class="cell" d="'+FACE+'"/><path class="ring" d="'+INNER+'"/><path class="core" d="'+CORE+'"/><g class="teeth">'+[0,60,120,180,240,300].map(a=>'<path transform="rotate('+a+')" d="M0 -33L5 -25L-5 -25Z"/>').join('')+'</g></g>',
-    hole: () => '<g class="f-hole"><path class="cell" d="'+FACE+'"/><path class="lip" d="'+INNER+'"/><ellipse class="shade" cx="0" cy="-10" rx="26" ry="16"/></g>',
+    hole: () => '<g class="f-hole"><path class="cell" d="'+FACE+'"/><path class="lip" d="'+INNER+'"/><path class="shade" d="'+INNER+'" transform="translate(0 -7) scale(.82)"/></g>',
     crumble: () => FEAT_SVG.hole(),
     portal: (d,f) => { const c=PORTAL_COLORS[(f&&f.id||0)%PORTAL_COLORS.length]; return '<g class="f-portal"><path class="cell" d="'+FACE+'"/><circle r="29" style="fill:'+c+';fill-opacity:.18;stroke:none"/><path class="swirl" style="stroke:'+c+';fill:none" d="M0 -27A27 27 0 0 1 27 0M0 27A27 27 0 0 1 -27 0"/><path class="swirl" style="stroke:'+c+';stroke-opacity:.7;fill:none" d="M14 -8A16 16 0 0 1 -8 14M-14 8A16 16 0 0 1 8 -14"/><circle r="6" style="fill:'+c+';stroke:none"/></g>'; },
     gate: c => '<g class="f-gate"><path class="g" d="'+INNER+'" style="fill:'+DIR_COLORS[c]+';fill-opacity:.22;stroke:'+DIR_COLORS[c]+'"/><g transform="rotate('+ANG[c]+')"><path class="chev" style="stroke:'+DIR_COLORS[c]+';fill:none" d="M-12 -14L2 0L-12 14"/></g></g>',
@@ -813,6 +814,7 @@ function generate(n, noScramble, salt, opts){
     const sc=(size/50).toFixed(4);
     $('sockets').innerHTML = L.shape.map(([q,r])=>{ const [x,y]=pxOf(q,r); const f=feats.get(key(q,r));
       return '<g data-k="'+key(q,r)+'" transform="translate('+x.toFixed(1)+' '+y.toFixed(1)+') scale('+sc+')">'+(f ? FEAT_SVG[f.t](f.d,f) : '<path d="'+FACE+'"/>')+'</g>'; }).join('') +
+      [...L.gaps].map(k=>{ const [x,y]=pxOf(...unkey(k)); return '<g data-k="'+k+'" transform="translate('+x.toFixed(1)+' '+y.toFixed(1)+') scale('+sc+')">'+FEAT_SVG.hole()+'</g>'; }).join('') +
       [...feats].filter(([k,f])=>f.t==='gate').map(([k,f])=>{ const [x,y]=pxOf(...unkey(k)); return '<g transform="translate('+x.toFixed(1)+' '+y.toFixed(1)+') scale('+sc+')">'+FEAT_SVG.gate(f.c)+'</g>'; }).join('') + '<g id="preview"></g>';
     tiles.forEach(t=>placeEl(t.el,t.q,t.r));
     fixed.forEach(f=>placeEl(f.el,f.q,f.r));
@@ -862,6 +864,8 @@ function generate(n, noScramble, salt, opts){
     mode.limit = mode.free ? Infinity : spec.kind==='chal' ? g.par : g.par + (spec.kind==='daily' ? 2 : slackFor(n));
     if (spec.kind!=='rush' && rush.timer){ clearInterval(rush.timer); rush.timer=null; }
     L = {n, R:new Set(g.shape.map(([q,r])=>key(q,r))), shape:g.shape};
+    // gaps: cells inside the board's outline with no floor. Tiles drop into them, so they are drawn and animated as holes.
+    L.gaps = new Set(); for (let q=-g.R;q<=g.R;q++) for (let r=-g.R;r<=g.R;r++){ const k=key(q,r); if (hexDist(q,r)<=g.R && !L.R.has(k) && !(g.feats.some(f=>f[0]===q&&f[1]===r))) L.gaps.add(k); }
     tiles = new Map(); fixed = new Map(); feats = new Map(g.feats.map(([q,r,f])=>[key(q,r),f]));
     $('tiles').innerHTML='';
     for (const t of g.tiles){ const tt={q:t.q,r:t.r,d:t.d,id:t.id}; tt.el=makeTile(tt); tiles.set(key(t.q,t.r), tt); }
@@ -1054,7 +1058,7 @@ function generate(n, noScramble, salt, opts){
     tiles.delete(k);                                  // the mover's own cell is empty while it travels
     let hopped=null;
     const cellUse = bridged ? (x,y)=>{ const c=cellAt(x,y); if (c===1 && !hopped && tiles.has(key(x,y))){ hopped=key(x,y); return 0; } return c; } : cellAt;
-    const res = trace(t.q,t.r,t.d,L.R,cellUse,featAt,false);
+    const res = gapify(trace(t.q,t.r,t.d,L.R,cellUse,featAt,false));
     if (hopped){ const h=tiles.get(hopped); if (h) h.el.firstChild.animate([{transform:'scale(1)'},{transform:'scale(.8)',filter:'brightness(.7)'},{transform:'scale(1)'}],{duration:420,delay:120}); t.el.style.zIndex=9; }
     const inner=t.el.firstChild;
     inner.getAnimations().forEach(a=>a.cancel());
@@ -1082,8 +1086,10 @@ function generate(n, noScramble, salt, opts){
       const kf = nodes.filter(nd=>nd.dist<=edge).map(nd=>({transform:tf(nd.x,nd.y,nd.rot,nd.s), opacity:nd.o??1, offset:nd.dist/total*fr}));
       kf.push({transform:tf(ex, ey, end.rot), opacity:1, offset:fr});
       // over the edge: carried a little further out, then gravity pulls it down and off the screen
-      const G = innerHeight*1.15, spin = (ux>=0?1:-1)*40;
-      for (let i=1;i<=8;i++){ const f=i/8; kf.push({transform:tf(ex+ux*step*.6*f, ey+uy*step*.6*f + G*f*f, end.rot+spin*f, 1-.22*f), opacity:i===8?0:1, offset:fr+(1-fr)*f}); }
+      // over the edge: it tips and drops away from you, so it shrinks and darkens as it falls below the board
+      const spin = (ux>=0?1:-1)*25;
+      kf.forEach(k=>k.filter='brightness(1)');
+      for (let i=1;i<=8;i++){ const f=i/8, e=f*f; kf.push({transform:tf(ex+ux*step*(.35+.25*f)*f, ey+uy*step*(.35+.25*f)*f, end.rot+spin*f, 1-.7*e), opacity:i===8?0:1-.3*e, filter:'brightness('+(1-.7*e).toFixed(2)+')', offset:fr+(1-fr)*f}); }
       inner.animate(kf,{duration:dur, easing:'linear', fill:'forwards'}).onfinish = () => t.el.remove();
       portalFx(res, nodes, t, d=>Math.min(d,edge)/total*travel);
       const edgeNodes = nodes.filter(nd=>nd.dist<=edge).concat([{x:ex,y:ey,rot:end.rot,dist:edge}]);
@@ -1224,9 +1230,15 @@ function generate(n, noScramble, salt, opts){
   }
 
   /* press and hold: show the route the tile would take, ignoring other tiles */
+  // a run that leaves the board through a gap falls into it like a hole
+  function gapify(res){
+    if (res.end!=='exit' || !L || !L.gaps) return res;
+    const e=res.pts[res.pts.length-1]; if (!L.gaps.has(key(e[0],e[1]))) return res;
+    return Object.assign(res, {end:'pit', fall:'hole', at:[e[0],e[1]], gap:true});
+  }
   function showPreview(q,r){
     const t=tiles.get(key(q,r)); if (!t) return false;
-    const res=trace(t.q,t.r,t.d,L.R,(x,y)=>{ const f=fixed.get(key(x,y)); return f ? (f.type==='glass'?3:1) : 0; },featAt,false);
+    const res=gapify(trace(t.q,t.r,t.d,L.R,(x,y)=>{ const f=fixed.get(key(x,y)); return f ? (f.type==='glass'?3:1) : 0; },featAt,false));
     const pts=res.pts.map(p=>pxOf(p[0],p[1]));
     const segs=[[]]; res.pts.forEach((p,i)=>{ if (p[3]===2) segs.push([]); segs[segs.length-1].push(i); });
     if (res.end==='exit'){ const lp=pts[pts.length-1]; const a=ANG[res.pts[res.pts.length-1][2]]*Math.PI/180; pts[pts.length-1]=[lp[0]-Math.cos(a)*size*.6, lp[1]-Math.sin(a)*size*.6]; }
@@ -1625,7 +1637,7 @@ function generate(n, noScramble, salt, opts){
     // vowels go first so they land on the safest tiles
     const letters=shuffle([...w], rng).sort((a,b)=>('aeiou'.includes(b)?1:0)-('aeiou'.includes(a)?1:0));
     // prefer tiles whose own route leaves the board, so a careful player can keep every letter
-    const safe = t => { const tr=trace(t.q,t.r,t.d,L.R,(x,y)=>fixed.has(key(x,y))?1:0,featAt,false); return tr.end!=='pit'; };
+    const safe = t => { const tr=gapify(trace(t.q,t.r,t.d,L.R,(x,y)=>fixed.has(key(x,y))?1:0,featAt,false)); return tr.end!=='pit'; };
     const all=shuffle([...tiles.values()], rng);
     const pool=all.filter(safe).concat(all.filter(t=>!safe(t))).slice(0, letters.length);
     pool.forEach((t,i)=>{ t.letter=letters[i]; t.el.firstChild.innerHTML=tileSVG(t.d,t.letter); });
