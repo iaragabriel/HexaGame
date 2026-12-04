@@ -669,7 +669,12 @@ function generate(n, noScramble, salt, opts){
   const slack = P.slack!=null ? P.slack : n<40 ? 2 : n<80 ? 1 : 0;
   const rotators = best.rotators.map(([q,r],i)=>[q,r,(noScramble?0:(rotTurns[i]||0))+slack]);
   const carousels = best.carDefs.map(([q,r,pt,o],i)=>[q,r,pt,o,(noScramble?0:(carTurns[i]||0))+slack]);
-  return {R, shape:[...shape].map(unkey), stones:best.stones, rotators, carousels, feats:best.feats, tiles:[...tmap.values()], par:best.taps+rotTaps, gates:!!P.gates};
+  // a rotator or carousel with no tile in reach can never do anything, so it is placed as a plain stone instead of a dead dial
+  const hasTile = cells => cells.some(([a,b])=>tmap.has(key(a,b)));
+  const deadRot = rotators.filter(([q,r])=>!hasTile(DIRS.map(([a,b])=>[q+a,r+b])));
+  const deadCar = carousels.filter(([q,r,pt,o])=>!hasTile(carCells(q,r,pt,o)));
+  const stonesOut = best.stones.concat(deadRot.map(([q,r])=>[q,r]), deadCar.map(([q,r])=>[q,r]));
+  return {R, shape:[...shape].map(unkey), stones:stonesOut, rotators:rotators.filter(x=>!deadRot.includes(x)), carousels:carousels.filter(x=>!deadCar.includes(x)), feats:best.feats, tiles:[...tmap.values()], par:best.taps+rotTaps, gates:!!P.gates};
 }
 /* ===== END GENERATOR ===== */
 
