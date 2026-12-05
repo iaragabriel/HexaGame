@@ -32,7 +32,7 @@
 html{box-sizing:border-box;height:100%;background:var(--ink);overflow:hidden;overscroll-behavior:none}
 *,*::before,*::after{box-sizing:inherit}
 body{height:100%;margin:0;background:radial-gradient(120% 75% at 50% 35%, var(--ink-2) 0%, var(--ink) 72%);background-color:var(--ink);color:var(--text);font-family:var(--font-ui);overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation;overscroll-behavior:none}
-.app{position:fixed;inset:0;overflow:hidden;height:100%;display:grid;grid-template-rows:auto 1fr auto;max-width:640px;margin:0 auto;padding-left:max(16px, env(safe-area-inset-left,0px));padding-right:max(16px, env(safe-area-inset-right,0px));padding-block:8px 10px}
+.app{position:fixed;inset:0;overflow:hidden;height:100%;display:grid;grid-template-rows:auto 1fr auto auto;max-width:640px;margin:0 auto;padding-left:max(16px, env(safe-area-inset-left,0px));padding-right:max(16px, env(safe-area-inset-right,0px));padding-block:8px 10px}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
 button:focus-visible{outline:2px solid var(--honey);outline-offset:3px;border-radius:12px}
 
@@ -180,7 +180,17 @@ button:focus-visible{outline:2px solid var(--honey);outline-offset:3px;border-ra
 .route-end.out{stroke:#8fd77f}.route-end.pit{stroke:#ff6f6f}.route-end.dock{stroke:#f6b84b}.route-end.glass{stroke:#bdeef7}.route-end.blocked{stroke:#ff6f6f}
 .tip.live{color:var(--text);font-weight:700}
 .tile.fixed.rot{cursor:pointer}
+.tile.fixed.reach.charging .in{animation:charge .9s linear forwards}
+@keyframes charge{0%{filter:brightness(1);transform:scale(1)}100%{filter:brightness(1.6) drop-shadow(0 0 10px #7fd3ff);transform:scale(1.12)}}
 .tool{position:relative}
+.ttray{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;padding-top:4px}
+.ttray button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;height:50px;border-radius:14px;background:linear-gradient(rgba(255,255,255,.1),rgba(255,255,255,.04));border:1px solid rgba(214,238,236,.16);box-shadow:0 3px 0 rgba(0,0,0,.35);color:var(--text);font-size:10px;font-weight:700;transition:transform .1s, box-shadow .1s}
+.ttray button:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.35)}
+.ttray button .ticon{width:22px;height:22px}
+.ttray button em{position:absolute;top:-6px;right:-3px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:var(--honey);color:#2b1a00;font-size:11px;font-style:normal;font-weight:800;line-height:18px}
+.ttray button.none{opacity:.45}
+.ttray button.none em{background:rgba(255,255,255,.14);color:var(--muted)}
+.ttray button.on{background:linear-gradient(#ffd27a,var(--honey));color:#2b1a00;border-color:transparent}
 .tool .count{position:absolute;top:2px;right:calc(50% - 22px);min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--honey);color:#2b1a00;font-size:11px;font-style:normal;font-weight:800;line-height:18px}
 .tool .count:empty{display:none}
 .tray{position:absolute;left:0;right:0;bottom:30px;display:flex;justify-content:center;gap:6px;pointer-events:none}
@@ -323,6 +333,7 @@ button:focus-visible{outline:2px solid var(--honey);outline-offset:3px;border-ra
     <button class="armed" id="armed" type="button" hidden></button>
     <div class="toast" id="toast" hidden></div>
   </main>
+  <div class="ttray" id="ttray"></div>
   <nav class="tools">
     <button class="tool" id="bLevels" type="button" aria-label="Levels"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg>Levels</button>
     <button class="tool" id="bRestart" type="button" aria-label="Restart level"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v5h5"/></svg>Restart</button>
@@ -418,7 +429,7 @@ button:focus-visible{outline:2px solid var(--honey);outline-offset:3px;border-ra
   <h2>Settings</h2>
   <div class="row"><div><span>Sound</span><small>Soft pops and taps</small></div><button class="sw" id="swSound" role="switch" aria-checked="true" type="button" aria-label="Sound"></button></div>
   <div class="row"><div><span>Relaxed mode</span><small>No hearts. Blocked taps cost nothing.</small></div><button class="sw" id="swRelax" role="switch" aria-checked="false" type="button" aria-label="Relaxed mode"></button></div>
-  <div class="row" style="border:0"><div><span>Privacy</span><small>No ads, no accounts, no tracking. Progress stays on this phone. Version <b id="appVer">21</b></small></div></div>
+  <div class="row" style="border:0"><div><span>Privacy</span><small>No ads, no accounts, no tracking. Progress stays on this phone. Version <b id="appVer">22</b></small></div></div>
   <button class="btn" id="bSetClose" type="button" style="margin-top:12px">Done</button>
   <button class="btn warn" id="bReset" type="button">Reset progress</button>
 </div></div>
@@ -437,7 +448,7 @@ const hexDist = (q,r) => (Math.abs(q) + Math.abs(r) + Math.abs(q+r)) / 2;
 const MECH = {stones:8, arrows:10, rotators:12, pits:14, holes:16, crumble:18, carousels:20, docks:22, portals:24};
 /* Carousel: a machine that carries the tiles on its pattern cells one step clockwise around itself, turning them with it.
    pattern 2 = swap across it, 3 = every other neighbor, 6 = the whole ring. Cells listed in clockwise order. */
-const carCells = (q,r,p,o) => { const st=6/p, out=[]; for (let i=0;i<p;i++){ const j=((o - i*st)%6+6)%6; out.push([q+DIRS[j][0], r+DIRS[j][1]]); } return out; };
+const carCells = (q,r,p,o,ring=1) => { const st=6/p, out=[]; for (let i=0;i<p;i++){ const j=((o - i*st)%6+6)%6; out.push([q+DIRS[j][0]*ring, r+DIRS[j][1]*ring]); } return out; };
 // gate levels: harder special boards with colored exit gates on the rim, worth double rewards
 const isGateLevel = n => n>=34 && n%10===4;
 /* Showcase boards, found offline by exact search (exact.js / showsearch.js). opt is the proven minimum number of moves.
@@ -494,6 +505,8 @@ function params(n){
   P.stones = P.R>=5 ? 6 : P.R>=4 ? 5 : 4;
   P.bias = Math.min(.95, P.bias + .1);
   P.theme = pick;
+  P.reach = pick.includes('carousels') && rng()<.6;
+  P.deep = n%3===1;   // every third level is a deep one: long chains you have to plan   // a long-reach carousel shows up on some carousel levels
   return P;
 }
 function paramsBase(n){
@@ -574,10 +587,10 @@ function generate(n, noScramble, salt, opts){
     const cars=[], carUsed=new Set();
     for (let c=0; c<p.carousels; c++){
       for (const k of shuffle(pool.slice(), rng)){
-        const [q,r]=unkey(k), pat=[2,3,6][Math.floor(rng()*3)], o=Math.floor(rng()*6), cells=carCells(q,r,pat,o).map(([a,b])=>key(a,b));
+        const [q,r]=unkey(k), pat=[2,3,6][Math.floor(rng()*3)], o=Math.floor(rng()*6), reach=!!(P.reach && c===0 && !P.legacy), cells=carCells(q,r,pat,o).map(([a,b])=>key(a,b)).concat(reach ? carCells(q,r,pat,o,2).map(([a,b])=>key(a,b)) : []);
         const bad = x => !shape.has(x) || stones.includes(x) || rotators.includes(x) || nearRot.has(x) || carUsed.has(x);
         if (bad(k) || cells.some(bad)) continue;
-        cars.push([q,r,pat,o]); carUsed.add(k); cells.forEach(x=>carUsed.add(x)); DIRS.forEach(([a,b])=>carUsed.add(key(q+a,r+b)));
+        cars.push(reach ? [q,r,pat,o,1] : [q,r,pat,o]); carUsed.add(k); cells.forEach(x=>carUsed.add(x)); DIRS.forEach(([a,b])=>carUsed.add(key(q+a,r+b)));
         break;
       }
     }
@@ -607,9 +620,14 @@ function generate(n, noScramble, salt, opts){
     for (let a=0; a<6; a++){
       const occ = new Set(solidBase);
       const cellAt = (x,y) => occ.has(key(x,y)) ? 1 : 0;
-      const tiles = [];
+      const tiles = [], dirAt = new Map(), used=[0,0,0,0,0,0];
       // Reverse construction: each new tile's route must be clear of everything placed before it.
-      for (const [q,r] of shuffle(cells.slice(), rng)){
+      // deep levels: each next tile goes where it blocks the most routes already laid, so removing them takes a long chain of thought
+      const order = shuffle(cells.slice(), rng), cover = new Map();
+      const routeCells = tr => { const out=[]; for (let i=0;i+1<tr.pts.length;i++){ const a=tr.pts[i], b=tr.pts[i+1]; if (b[3]===2) continue; let [x,y]=a; for (let s=0;s<40 && !(x===b[0]&&y===b[1]);s++){ x+=DIRS[a[2]][0]; y+=DIRS[a[2]][1]; out.push(key(x,y)); } } return out; };
+      const nextCell = () => { if (!P.deep) return order.shift(); let bi=0, bv=-1; order.forEach(([x,y],i)=>{ const v=(cover.get(key(x,y))||0); if (v>bv){ bv=v; bi=i; } }); return order.splice(bi,1)[0]; };
+      while (order.length){
+        const [q,r] = nextCell();
         if (P.maxTiles && tiles.length>=P.maxTiles) break;
         const cand = [];
         for (let d=0; d<6; d++){
@@ -619,10 +637,17 @@ function generate(n, noScramble, salt, opts){
           else if (t.end==='blocked' && t.touched.some(k=>feats.get(k).t==='crumble')) cand.push({d, deps:t.cells + 2*t.touched.length + (t.at && solidBase.has(key(...t.at)) ? 14 : 6)});
         }
         if (!cand.length) continue;
+        if (!P.legacy){
+          // variety: a straight row of same-heading tiles is an obvious chain, and one color everywhere reads as easy
+          cand.forEach(c=>{ const nb=DIRS.map(([a,b])=>dirAt.get(key(q+a,r+b))), same=nb.filter(x=>x===c.d).length;
+            const row=(dirAt.get(key(q+DIRS[c.d][0],r+DIRS[c.d][1]))===c.d) + (dirAt.get(key(q-DIRS[c.d][0],r-DIRS[c.d][1]))===c.d);
+            c.deps = c.deps - 6*row - 2*same - .6*Math.max(0, used[c.d] - tiles.length/6); });
+        }
         let pick;
         if (rng()<p.bias){ const m=Math.max(...cand.map(c=>c.deps)); const top=cand.filter(c=>c.deps===m); pick=top[Math.floor(rng()*top.length)]; }
         else pick = cand[Math.floor(rng()*cand.length)];
-        occ.add(key(q,r)); tiles.push({q,r,d:pick.d,id:tiles.length});
+        occ.add(key(q,r)); tiles.push({q,r,d:pick.d,id:tiles.length}); dirAt.set(key(q,r),pick.d); used[pick.d]++;
+        if (P.deep) routeCells(trace(q,r,pick.d,shape,cellAt,featAt,true)).forEach(c=>cover.set(c,(cover.get(c)||0)+1));
       }
       const B = {R:shape, tiles, stones:stones.map(unkey), rotators:rotators.map(unkey), cars:cars.map(c=>[c[0],c[1]]), carDefs:cars, feats:[...feats].map(([k,f])=>[...unkey(k),f])};
       const s = solve(B);
@@ -655,8 +680,8 @@ function generate(n, noScramble, salt, opts){
   });
   // Carousels: carry their tiles k steps counterclockwise; k clockwise taps put them back.
   const carTurns = [];
-  if (!noScramble) best.carDefs.forEach(([q,r,pt,o])=>{
-    const cells=carCells(q,r,pt,o).map(([a,b])=>key(a,b)), st=6/pt;
+  const scrambleRing = ([q,r,pt,o], ring) => {
+    const cells=carCells(q,r,pt,o,ring).map(([a,b])=>key(a,b)), st=6/pt;
     const snap=()=>cells.map(c=>tmap.get(c)||null);
     const place=(arr)=>{ cells.forEach(c=>tmap.delete(c)); arr.forEach((t,i)=>{ if (!t) return; const [a,b]=unkey(cells[i]); t.q=a; t.r=b; tmap.set(cells[i],t); }); };
     const orig=snap(), origD=orig.map(t=>t&&t.d);
@@ -665,15 +690,22 @@ function generate(n, noScramble, salt, opts){
     let bestK=1, bestS=-1;
     for (let k=1;k<pt;k++){ shiftBy(k); const sc=snap().reduce((a,t)=>a+(t?facesObstacle(t):0),0)+rng()*.5; if (sc>bestS){bestS=sc; bestK=k;} }
     shiftBy(bestK); rotTaps += bestK; carTurns.push(bestK);
+  };
+  if (!noScramble) best.carDefs.forEach(def=>{
+    const before=carTurns.length; scrambleRing(def,1);
+    if (def[4]){ const k1=carTurns.pop()??0; scrambleRing(def,2); const k2=carTurns.pop()??0; carTurns.push(k1+k2); }
+    if (carTurns.length===before) carTurns.push(0);
   });
   // each device gets the turns the solution needs, plus a spare or two on easier levels
   const slack = P.slack!=null ? P.slack : n<40 ? 2 : n<80 ? 1 : 0;
   const rotators = best.rotators.map(([q,r],i)=>[q,r,(noScramble?0:(rotTurns[i]||0))+slack]);
-  const carousels = best.carDefs.map(([q,r,pt,o],i)=>[q,r,pt,o,(noScramble?0:(carTurns[i]||0))+slack]);
+  const carousels = best.carDefs.map(([q,r,pt,o,reach],i)=>{ const c=[q,r,pt,o,(noScramble?0:(carTurns[i]||0))+slack];
+    if (reach && carCells(q,r,pt,o,2).some(([a,b])=>tmap.has(key(a,b)))) c.push(1);   // long reach only if something is out there to grab
+    return c; });
   // a rotator or carousel with no tile in reach can never do anything, so it is placed as a plain stone instead of a dead dial
   const hasTile = cells => cells.some(([a,b])=>tmap.has(key(a,b)));
   const deadRot = rotators.filter(([q,r])=>!hasTile(DIRS.map(([a,b])=>[q+a,r+b])));
-  const deadCar = carousels.filter(([q,r,pt,o])=>!hasTile(carCells(q,r,pt,o)));
+  const deadCar = carousels.filter(([q,r,pt,o,,reach])=>!hasTile(carCells(q,r,pt,o)) && !(reach && hasTile(carCells(q,r,pt,o,2))));
   const stonesOut = best.stones.concat(deadRot.map(([q,r])=>[q,r]), deadCar.map(([q,r])=>[q,r]));
   return {R, shape:[...shape].map(unkey), stones:stonesOut, rotators:rotators.filter(x=>!deadRot.includes(x)), carousels:carousels.filter(x=>!deadCar.includes(x)), feats:best.feats, tiles:[...tmap.values()], par:best.taps+rotTaps, gates:!!P.gates};
 }
@@ -686,7 +718,7 @@ function generate(n, noScramble, salt, opts){
   let save = {level:1, max:1, stars:{}, sound:true, relaxed:false, seen:{}};
   try { const s = JSON.parse(localStorage.getItem(STORE)||'null'); if (s) save = Object.assign(save, s); } catch(e){}
   if (!save.seen || save.ver!==3) { save.seen = {}; save.ver = 3; }
-  const persist = () => { try { localStorage.setItem(STORE, JSON.stringify(save)); } catch(e){} };
+  const persist = () => { try { localStorage.setItem(STORE, JSON.stringify(save)); } catch(e){} try{ ttrayUI(); }catch(e){} };
 
   function hexPath(R, round){
     const pts=[]; for(let i=0;i<6;i++){const a=Math.PI/180*(60*i-90); pts.push([R*Math.cos(a), R*Math.sin(a)]);}
@@ -779,13 +811,15 @@ function generate(n, noScramble, salt, opts){
       '<g fill="#d9bd8f"><path d="M-30 -20L-8 -30L-2 -12L-22 -4Z"/><path d="M4 -34L26 -22L20 -2L2 -10Z"/><path d="M-34 4L-18 0L-12 20L-30 22Z"/><path d="M-6 -4L16 4L10 28L-8 18Z"/><path d="M22 6L36 10L32 26L16 28Z"/></g>'+
       '<g fill="#6e5233"><circle cx="-14" cy="-38" r="2.5"/><circle cx="30" cy="-6" r="2"/><circle cx="-24" cy="34" r="2.5"/><circle cx="6" cy="40" r="2"/></g></svg>';
   }
-  function fixedSVG(type, turns, pat, o){
+  function fixedSVG(type, turns, pat, o, reach){
     if (type==='car'){
-      // carousel: a brass hub with claws reaching to the cells it carries, and its turns left in the middle
+      // carousel: a brass hub with claws reaching to the cells it carries, and its turns left in the middle.
+      // A long-reach carousel also has telescoping blue arms out to the second ring (press and hold to use them).
       const st=6/pat; let arms='';
-      for (let i=0;i<pat;i++){ const j=((o - i*st)%6+6)%6; arms+='<g transform="rotate('+ANG[j]+')"><path d="M12 0H36" stroke="#f0c46a" stroke-width="7" stroke-linecap="round"/><path d="M33 -8L41 0L33 8" fill="none" stroke="#f0c46a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></g>'; }
+      for (let i=0;i<pat;i++){ const j=((o - i*st)%6+6)%6; if (reach) arms+='<g transform="rotate('+ANG[j]+')"><path d="M30 0H118" stroke="#7fd3ff" stroke-width="4" stroke-dasharray="7 6" stroke-linecap="round"/><path d="M112 -9L122 0L112 9" fill="none" stroke="#7fd3ff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></g>';
+        arms+='<g transform="rotate('+ANG[j]+')"><path d="M12 0H36" stroke="#f0c46a" stroke-width="7" stroke-linecap="round"/><path d="M33 -8L41 0L33 8" fill="none" stroke="#f0c46a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></g>'; }
       return VB+'<path d="'+FACE+'" transform="translate(0 5)" fill="#1a1208"/><path d="'+FACE+'" fill="#4a3a1e" stroke="#b08a43" stroke-width="2"/>'+
-        '<g class="arms">'+arms+'<circle r="21" fill="#6b5226" stroke="#f0c46a" stroke-width="3"/><path d="M-8 -16A18 18 0 0 1 16 -8" fill="none" stroke="#ffe3a3" stroke-width="3" stroke-linecap="round"/><path d="M11 -13L16 -8L10 -4" fill="none" stroke="#ffe3a3" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g>'+
+        '<g class="arms">'+arms+'<circle r="21" fill="'+(reach?'#2c4f66':'#6b5226')+'" stroke="'+(reach?'#7fd3ff':'#f0c46a')+'" stroke-width="3"/><path d="M-8 -16A18 18 0 0 1 16 -8" fill="none" stroke="#ffe3a3" stroke-width="3" stroke-linecap="round"/><path d="M11 -13L16 -8L10 -4" fill="none" stroke="#ffe3a3" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g>'+
         '<text class="turns" y="9" text-anchor="middle" font-size="23" font-weight="800" fill="'+(turns>0?'#fff':'#ff8f8f')+'" font-family="system-ui,sans-serif">'+(turns==null?'':turns)+'</text></svg>';
     }
     if (type==='stone') return VB+'<path d="'+FACE+'" transform="translate(0 5)" fill="#0a171c"/><path d="'+FACE+'" fill="#3d5a62"/><path d="'+FACE+'" fill="url(#gloss)"/><g fill="#2c464d"><circle cx="-12" cy="-10" r="5"/><circle cx="13" cy="4" r="7"/><circle cx="-6" cy="16" r="4"/></g></svg>';
@@ -833,13 +867,15 @@ function generate(n, noScramble, salt, opts){
     portals:{title:'Portals', text:'A tile that slides into a portal comes out of the portal with the same color and keeps going the same way. Press and hold a tile to see where it jumps.', art:()=>ART(FEAT_SVG.portal(0,{id:0}))},
     gates:{title:'Gate level', text:'Colored gates sit around the edge. A gate only lets out a tile of its own color; any other tile bounces back and costs a heart. Plain edges still let everything out. Gate levels pay double honey and prize points.', art:()=>ART(FEAT_SVG.gate(0))},
     carousels:{title:'Carousels', text:'A carousel carries tiles around itself. Each tap moves every tile on its claws one step clockwise, turning them with it. Two claws swap tiles, three cycle them, six turn the whole ring. The number is how many turns it has left.', art:()=>ART(strip(fixedSVG('car',3,3,0)))},
+    reach:{title:'Long-reach carousel', text:'This carousel has blue telescoping arms. Tap it to turn the tiles right next to it, like any carousel. Press and hold it to reach one cell further and turn the outer tiles instead. Both use the same turn count.', art:()=>'<svg viewBox="-130 -130 260 260">'+strip(fixedSVG('car',3,3,0,true)).replace(/^<svg[^>]*>/,'').replace(/<\/svg>$/,'')+'</svg>'},
     rotators:{title:'Rotators', text:'Tap a rotator to turn every tile touching it one notch clockwise. The number in the middle is how many turns it has left, so spend them carefully.', art:()=>ART(strip(fixedSVG('rot',3)))},
   };
   function maybeIntro(n){
     // introduce each mechanic the first time a level actually contains it
     const ft = new Set([...feats.values()].map(f=>f.t)), fx = new Set([...fixed.values()].map(f=>f.type));
     const has = {stones:fx.has('stone'), rotators:fx.has('rot'), carousels:fx.has('car'), arrows:ft.has('arrow'), pits:ft.has('pit'), holes:ft.has('hole'), crumble:ft.has('crumble'), docks:ft.has('dock'), portals:ft.has('portal'), gates:ft.has('gate')};
-    for (const m of Object.keys(MECH).concat(['gates'])){
+    has.reach = [...fixed.values()].some(f=>f.reach);
+    for (const m of Object.keys(MECH).concat(['gates','reach'])){
       if ((m in has ? has[m] : n===MECH[m]) && !save.seen[m]){
         const I=INTROS[m]; $('introTitle').textContent=I.title; $('introText').textContent=I.text; $('introArt').innerHTML=I.art();
         save.seen[m]=1; persist(); show('vIntro'); return;
@@ -865,20 +901,20 @@ function generate(n, noScramble, salt, opts){
     if (spec.kind!=='rush' && rush.timer){ clearInterval(rush.timer); rush.timer=null; }
     L = {n, R:new Set(g.shape.map(([q,r])=>key(q,r))), shape:g.shape};
     // gaps: cells inside the board's outline with no floor. Tiles drop into them, so they are drawn and animated as holes.
-    L.gaps = new Set(); for (let q=-g.R;q<=g.R;q++) for (let r=-g.R;r<=g.R;r++){ const k=key(q,r); if (hexDist(q,r)<=g.R && !L.R.has(k) && !(g.feats.some(f=>f[0]===q&&f[1]===r))) L.gaps.add(k); }
+    L.gaps = new Set(); for (let q=-g.R;q<=g.R;q++) for (let r=-g.R;r<=g.R;r++){ const k=key(q,r); if (hexDist(q,r)<g.R && !L.R.has(k) && !(g.feats.some(f=>f[0]===q&&f[1]===r))) L.gaps.add(k); }
     tiles = new Map(); fixed = new Map(); feats = new Map(g.feats.map(([q,r,f])=>[key(q,r),f]));
     $('tiles').innerHTML='';
     for (const t of g.tiles){ const tt={q:t.q,r:t.r,d:t.d,id:t.id}; tt.el=makeTile(tt); tiles.set(key(t.q,t.r), tt); }
     const addFixed=(list,type)=>list.forEach(([q,r])=>{ const el=document.createElement('div'); el.className='tile fixed '+type; el.innerHTML='<div class="in">'+fixedSVG(type)+'</div>'; $('tiles').appendChild(el); fixed.set(key(q,r),{q,r,type,el}); });
     addFixed(g.stones,'stone'); addFixed(g.rotators,'rot'); addFixed(g.carousels||[],'car');
-    (g.carousels||[]).forEach(([q,r,pat,o,n])=>{ const f=fixed.get(key(q,r)); Object.assign(f,{pat,o,turns:n}); f.el.firstChild.innerHTML=fixedSVG('car',n,pat,o); });
+    (g.carousels||[]).forEach(([q,r,pat,o,n,reach])=>{ const f=fixed.get(key(q,r)); Object.assign(f,{pat,o,turns:n,reach:!!reach}); f.el.firstChild.innerHTML=fixedSVG('car',n,pat,o,!!reach); if (reach){ f.el.classList.add('reach'); $('tiles').prepend(f.el); } });
     g.rotators.forEach(([q,r,n])=>{ const f=fixed.get(key(q,r)); f.turns=n; f.el.firstChild.innerHTML=fixedSVG('rot',n); });
     crumbs = new Map();
     g.feats.filter(f=>f[2].t==='crumble').forEach(([q,r])=>{ const el=document.createElement('div'); el.className='tile crumb'; el.innerHTML='<div class="in">'+crumbleSVG()+'</div>'; $('tiles').prepend(el); crumbs.set(key(q,r),{q,r,el}); });
     mode.gates = !!g.gates;
     $('lvl').textContent = (spec.kind==='level' ? 'Level '+n : spec.title) + (g.gates ? ' \u00b7 Gates' : '') + (sc ? ' \u00b7 Showcase' : '');
     if (spec.kind==='level' && isLetterLevel(n)){ mode.letters=true; assignLetters(n); }
-    trayUI(false); if (typeof toolsUI==='function') toolsUI();
+    trayUI(false); if (typeof toolsUI==='function') toolsUI(); try{ ttrayUI(); }catch(e){}
     const tip=$('tip');
     tip.textContent = n===1 ? 'Tap a tile. It slides the way its arrow points if the lane is clear. Moves are limited.' : n===4 && spec.kind==='level' ? 'Clear the board within the target number of moves to earn honey. Spend honey on tools.' : n===2 ? 'Blocked tiles bump back and cost a heart. Clear the whole board.' : n===3 ? 'Each direction has its own color. Press and hold a tile to see its route.' : '';
     if (sc && !tip.textContent) tip.textContent='Showcase puzzle. The best possible is '+sc.opt+' moves. Can you find it?';
@@ -1058,8 +1094,11 @@ function generate(n, noScramble, salt, opts){
     tiles.delete(k);                                  // the mover's own cell is empty while it travels
     let hopped=null;
     const cellUse = bridged ? (x,y)=>{ const c=cellAt(x,y); if (c===1 && !hopped && tiles.has(key(x,y))){ hopped=key(x,y); return 0; } return c; } : cellAt;
-    const res = gapify(trace(t.q,t.r,t.d,L.R,cellUse,featAt,false));
-    if (hopped){ const h=tiles.get(hopped); if (h) h.el.firstChild.animate([{transform:'scale(1)'},{transform:'scale(.8)',filter:'brightness(.7)'},{transform:'scale(1)'}],{duration:420,delay:120}); t.el.style.zIndex=9; }
+    // a bridge also spans the first pit or hole in the way, so a letter tile can be carried across it
+    const featUse = bridged ? (x,y)=>{ const f=featAt(x,y); if (f && (f.t==='pit'||f.t==='hole') && !hopped){ hopped='over:'+key(x,y); return null; } return f; } : featAt;
+    const res = gapify(trace(t.q,t.r,t.d,L.R,cellUse,featUse,false));
+    if (hopped && hopped.startsWith('over:')){ const [hq,hr]=unkey(hopped.slice(5)); const [hx,hy]=pxOf(hq,hr); t.el.style.zIndex=9; shards(hx,hy,'#f0c46a',6,'fall',120); }
+    else if (hopped){ const h=tiles.get(hopped); if (h) h.el.firstChild.animate([{transform:'scale(1)'},{transform:'scale(.8)',filter:'brightness(.7)'},{transform:'scale(1)'}],{duration:420,delay:120}); t.el.style.zIndex=9; }
     const inner=t.el.firstChild;
     inner.getAnimations().forEach(a=>a.cancel());
     const ck_breaks=[];
@@ -1077,7 +1116,7 @@ function generate(n, noScramble, salt, opts){
     const turnSounds=(total,dur,E)=>nodes.forEach(nd=>{ if(nd.turn) sfx.turn(E ? timeAt(E, nd.dist/total)*dur/1000 : nd.dist/total*dur/1000); });
 
     if (res.end==='exit' && t.letter) collectLetter(t.letter, 260);
-    else if (res.end==='pit' && t.letter){ const c=t.letter; setTimeout(()=>{ toast('The '+c.toUpperCase()+' was shredded. Steer letters off the edge to keep them.'); tone(260,140,.18,'sawtooth',.05); }, 300); }
+    else if (res.end==='pit' && t.letter){ const c=t.letter; setTimeout(()=>{ toast('The '+c.toUpperCase()+' was lost. A Bridge carries a letter over a pit or hole.'); tone(260,140,.18,'sawtooth',.05); }, 300); }
     if (res.end==='exit'){
       combo++; sfx.pop(combo);
       // slide to the board's edge, then tip over it and drop out of sight
@@ -1165,23 +1204,24 @@ function generate(n, noScramble, salt, opts){
     afterMove();
   }
 
-  const carKeys = f => carCells(f.q,f.r,f.pat,f.o).map(([a,b])=>key(a,b));
+  const carKeys = (f, ring=1) => carCells(f.q,f.r,f.pat,f.o,ring).map(([a,b])=>key(a,b));
+  const carAll = f => carKeys(f).concat(f.reach ? carKeys(f,2) : []);
   // carry the tiles on a carousel's cells k steps clockwise (no animation; used by searches and by the real turn)
-  function carShift(f,k){
-    const cells=carKeys(f), st=6/f.pat, cur=cells.map(c=>tiles.get(c)||null);
+  function carShift(f,k,ring=1){
+    const cells=carKeys(f,ring), st=6/f.pat, cur=cells.map(c=>tiles.get(c)||null);
     cells.forEach(c=>tiles.delete(c));
     cur.forEach((t,i)=>{ if (!t) return; const nk=cells[(i+k)%f.pat]; [t.q,t.r]=unkey(nk); t.d=((t.d-st*k)%6+6)%6; tiles.set(nk,t); });
     return cur;
   }
-  function turnCarousel(f){
+  function turnCarousel(f, ring=1){
     if (!(f.turns>0)){ f.el.firstChild.animate([{transform:'translateX(0)'},{transform:'translateX(-4px)'},{transform:'translateX(4px)'},{transform:'translateX(0)'}],{duration:240}); toast('This carousel has no turns left.'); sfx.block(0); return; }
-    if (carKeys(f).some(c=>{ const t=tiles.get(c); return t && t.el.classList.contains('moving'); })) return;
+    if (carAll(f).some(c=>{ const t=tiles.get(c); return t && t.el.classList.contains('moving'); })) return;
     mode.moves++; f.turns--;
     const tx=f.el.querySelector('.turns'); if (tx){ tx.textContent=f.turns; if (!f.turns) tx.setAttribute('fill','#ff8f8f'); }
     const st=6/f.pat, [ccx,ccy]=pxOf(f.q,f.r), DUR=420;
     const arms=f.el.querySelector('.arms'); if (arms) arms.animate([{transform:'rotate(0deg)'},{transform:'rotate('+(60*st)+'deg)'}],{duration:DUR,easing:'cubic-bezier(.45,0,.3,1.2)'});
-    const before=carKeys(f).map(c=>tiles.get(c)||null).map(t=>t && [t, ...pxOf(t.q,t.r)]);
-    carShift(f,1);
+    const before=carKeys(f,ring).map(c=>tiles.get(c)||null).map(t=>t && [t, ...pxOf(t.q,t.r)]);
+    carShift(f,1,ring);
     tone(300,520,.12,'triangle',.07); tone(520,380,.1,'triangle',.05,.28);
     before.forEach(b=>{ if (!b) return; const [t,x0,y0]=b, [x1,y1]=pxOf(t.q,t.r);
       placeEl(t.el,t.q,t.r);
@@ -1313,12 +1353,19 @@ function generate(n, noScramble, salt, opts){
     const [px,py]=boardXY(e);
     down={x:e.clientX,y:e.clientY,id:e.pointerId,held:false,cell:cellFromPoint(px,py)};
     const me=down;
+    const fc=fixed.get(key(...me.cell));
+    if (fc && fc.type==='car' && fc.reach && !armed && !done){
+      fc.el.classList.add('charging');
+      me.timer=setTimeout(()=>{ if (down===me && !done){ me.held=true; fc.el.classList.remove('charging'); turnCarousel(fc,2); } }, 900);
+      me.charge=fc; return;
+    }
     me.timer=setTimeout(()=>{ if (down===me && !done && showPreview(...me.cell)) me.held=true; }, 380);
   });
   const endPress = e=>{
     if (!down || down.id!==e.pointerId) return;
     const me=down; down=null; clearTimeout(me.timer);
-    if (me.held){ hidePreview(); return; }
+    if (me.charge) me.charge.el.classList.remove('charging');
+    if (me.held){ if (!me.charge) hidePreview(); return; }
     if (e.type!=='pointerup') return;
     if (Math.hypot(e.clientX-me.x, e.clientY-me.y)>14) return;
     tapAt(...boardXY(e));
@@ -1396,9 +1443,9 @@ function generate(n, noScramble, salt, opts){
 
   /* ================= TOOLS, LETTERS, WORD GAMES, DAILY BOARD, MOVE CHALLENGES ================= */
   const TOOLS = {
-    hammer:{name:'Hammer', what:'Smash one stone.', arm:'Hammer ready: tap a stone to smash it.'},
+    hammer:{name:'Hammer', what:'Smash any one tile, or a stone.', arm:'Hammer ready: tap a tile or stone to smash it.'},
     nudge:{name:'Nudge', what:'Turn one tile a notch clockwise.', arm:'Nudge ready: tap a tile to turn it.'},
-    bridge:{name:'Bridge', what:'One tile hops over the first tile in its way.', arm:'Bridge ready: tap the tile that should hop.'},
+    bridge:{name:'Bridge', what:'One tile hops over the first tile, pit or hole in its way. Use it to save a letter.', arm:'Bridge ready: tap the tile that should hop.'},
     heart:{name:'Extra heart', what:'Add a heart to this level, up to five.'},
     peek:{name:'Peek', what:'Number the next three safe moves.'},
     drill:{name:'Drill', what:'Bore an empty board space into a hole.', arm:'Drill ready: tap an empty board space.'},
@@ -1454,8 +1501,20 @@ function generate(n, noScramble, salt, opts){
   }
   const toolSvg = id => '<svg viewBox="0 0 24 24" class="ticon">'+TOOL_ICON[id]+'</svg>';
   let armed = null;
+  /* tool tray on the play screen: one tap uses or arms a tool; with none left it opens the Tools sheet to buy one */
+  const TRAY_ORDER=['hammer','bridge','nudge','drill','peek','heart'];
+  function ttrayUI(){
+    const el=$('ttray'); if (!el || !save.tools) return;
+    el.innerHTML=TRAY_ORDER.map(id=>{ const n=save.tools[id]||0; return '<button type="button" data-tt="'+id+'" class="'+(n?'':'none')+(armed===id?' on':'')+'" aria-label="'+TOOLS[id].name+'">'+toolSvg(id)+'<span>'+TOOLS[id].name.replace('Extra h','H')+'</span><em>'+n+'</em></button>'; }).join('');
+  }
+  $('ttray').addEventListener('click', e=>{
+    const b=e.target.closest('[data-tt]'); if (!b) return; const id=b.dataset.tt;
+    if (armed===id){ setArmed(null); return; }
+    if (!(save.tools[id]||0)){ toolsUI(); show('vTools'); toast('You have no '+TOOLS[id].name+'. Buy one for '+PRICE[id]+' honey.'); return; }
+    useTool(id);
+  });
   function setArmed(id){
-    armed = id;
+    armed = id; if (typeof ttrayUI==='function') setTimeout(ttrayUI,0);
     const b=$('armed');
     if (id){ b.innerHTML = toolSvg(id)+'<span>'+TOOLS[id].arm+'</span><b>Cancel</b>'; b.hidden=false; }
     else b.hidden=true;
@@ -1466,13 +1525,13 @@ function generate(n, noScramble, salt, opts){
   const sock = (x,y) => '<path transform="translate('+x+' '+y+')" d="'+FACE+'" fill="rgba(214,238,236,.06)" stroke="rgba(214,238,236,.12)" stroke-width="2"/>';
   const tapc = (x,y) => '<g transform="translate('+x+' '+y+')"><circle class="d tapc" r="22" fill="none" stroke="#fff" stroke-width="4"/></g>';
   const DEMO = {
-    hammer:{text:'Tap Hammer, then tap a stone. The stone shatters and its lane opens. Tap Cancel on the banner if you change your mind.',
+    hammer:{text:'Tap Hammer, then tap any tile or stone. It shatters and is gone, which can open a lane. Tap Cancel on the banner if you change your mind.',
       art:()=>sock(-80,0)+sock(80,0)+mt(-80,0,0)+'<g transform="translate(0 0)"><g class="d st">'+strip(fixedSVG('stone')).replace(/^<svg[^>]*>/,'')+'</g></g>'+
         [[-30,-20],[28,-24],[-26,26],[30,22],[0,-34]].map(([dx,dy])=>'<g transform="translate(0 0)"><path class="d sh" style="--dx:'+dx+'px;--dy:'+dy+'px" d="M-5 -5L6 -3L2 6Z" fill="#5c7a82"/></g>').join('')+
         '<g transform="translate(14 -26)"><g class="d hm"><rect x="-4" y="-4" width="8" height="44" rx="3" fill="#c79a5b" stroke="#2b1a00" stroke-width="2"/><rect x="-22" y="-20" width="44" height="18" rx="4" fill="#a9bcc0" stroke="#2b1a00" stroke-width="2"/></g></g>'},
     nudge:{text:'Tap Nudge, then tap a tile. Its arrow turns one notch clockwise, so it slides a new way.',
       art:()=>sock(-80,0)+sock(80,0)+'<g transform="translate(0 0)"><g class="d nd">'+mt(0,0,0)+'</g></g>'+tapc(0,0)},
-    bridge:{text:'Tap Bridge, then tap a tile whose lane is blocked by one other tile. It hops over that tile and keeps sliding.',
+    bridge:{text:'Tap Bridge, then tap a tile. It hops over the first tile, pit or hole in its lane and keeps sliding. Handy for carrying a letter safely past a pit.',
       art:()=>sock(-100,0)+sock(-30,0)+sock(40,0)+mt(-30,0,3)+'<g transform="translate(-100 0)"><g class="d hop">'+mt(0,0,0)+'</g></g>'+tapc(-100,0)},
     heart:{text:'Tap Extra heart to add a heart to the current level, up to five. Blocked slides cost hearts.',
       art:()=>[-75,-25,25].map(x=>'<g transform="translate('+x+' 0) scale(1.8) translate(-12 -12)" fill="#ff7a8a"><path d="'+HEART_D+'"/></g>').join('')+'<g transform="translate(75 0)"><g class="d ht"><g transform="scale(1.8) translate(-12 -12)" fill="#ff7a8a"><path d="'+HEART_D+'"/></g></g></g>'},
@@ -1508,8 +1567,16 @@ function generate(n, noScramble, salt, opts){
     if (!armed) return false;
     const k=key(q,r);
     if (armed==='hammer'){
-      const f=fixed.get(k);
-      if (!f || f.type!=='stone'){ toast('Tap a stone to use the hammer.'); return true; }
+      const f=fixed.get(k), tt=tiles.get(k);
+      if (tt && !tt.el.classList.contains('moving')){
+        spend('hammer'); tiles.delete(k);
+        const [bx,by]=pxOf(q,r), c=DIR_COLORS[tt.d]; shards(bx,by,c,14,'fall',0); shards(bx,by,shade(c,-.3),8,'fall',40);
+        if (tt.letter) setTimeout(()=>toast('The '+tt.letter.toUpperCase()+' went with it.'), 200);
+        tt.el.firstChild.animate([{transform:'scale(1) rotate(0)',opacity:1},{transform:'scale(1.15) rotate(-6deg)',opacity:.8,offset:.3},{transform:'scale(.5)',opacity:0}],{duration:280,fill:'forwards'}).onfinish=()=>tt.el.remove();
+        tone(140,60,.25,'sawtooth',.12); tone(900,240,.1,'square',.04,.02); combo++;
+        afterMove(); return true;
+      }
+      if (!f || f.type!=='stone'){ toast('Tap a tile or a stone to use the hammer.'); return true; }
       spend('hammer'); fixed.delete(k);
       const [bx,by]=pxOf(q,r); shards(bx,by,'#5c7a82',12,'fall',0); shards(bx,by,'#3d5a62',8,'fall',40);
       f.el.firstChild.animate([{transform:'scale(1) rotate(0)',opacity:1},{transform:'scale(1.15) rotate(-6deg)',opacity:.8,offset:.3},{transform:'scale(.6)',opacity:0}],{duration:280,fill:'forwards'}).onfinish=()=>f.el.remove();
@@ -1518,7 +1585,7 @@ function generate(n, noScramble, salt, opts){
     }
     if (armed==='drill'){
       const f=feats.get(k), onBoard=L.R.has(k);
-      const onCar=[...fixed.values()].some(x=>x.type==='car' && carKeys(x).includes(k));
+      const onCar=[...fixed.values()].some(x=>x.type==='car' && carAll(x).includes(k));
       if (!onBoard || onCar || tiles.has(k) || fixed.has(k) || (f && (f.t==='pit'||f.t==='hole'||f.t==='portal'))){ toast(tiles.has(k)||fixed.has(k) ? 'Drill an empty space, not a tile or stone.' : 'Tap an empty board space to drill.'); return true; }
       spend('drill'); feats.set(k,{t:'hole'}); if (crumbs.has(k)) breakCrumble(k,0);
       const [bx,by]=pxOf(q,r); shards(bx,by,'#6c8a90',10,'fall',0); tone(180,90,.3,'sawtooth',.06); tone(900,500,.12,'square',.03,.05);
@@ -1535,7 +1602,8 @@ function generate(n, noScramble, salt, opts){
     if (armed==='bridge'){
       tiles.delete(k);
       let skipped=null; const cellB=(x,y)=>{ const c=cellAt(x,y); if (c===1 && !skipped && tiles.has(key(x,y))){ skipped=key(x,y); return 0; } return c; };
-      const tr=trace(t.q,t.r,t.d,L.R,cellB,featAt,false); tiles.set(k,t);
+      const featB=(x,y)=>{ const f=featAt(x,y); if (f && (f.t==='pit'||f.t==='hole') && !skipped){ skipped='over'; return null; } return f; };
+      const tr=gapify(trace(t.q,t.r,t.d,L.R,cellB,featB,false)); tiles.set(k,t);
       if (!skipped || tr.end==='blocked'){ toast(skipped ? 'Even with a hop this tile would still be blocked.' : 'Nothing is in this tile’s way.'); return true; }
       spend('bridge'); mode.moves++; moveTile(k, true); return true;
     }
@@ -1551,23 +1619,25 @@ function generate(n, noScramble, salt, opts){
       if (!(f.turns>0)) return;
       if (f.type==='rot' && DIRS.some(([a,b])=>tiles.has(key(f.q+a,f.r+b)))) devs.push({f, period:6});
       if (f.type==='car' && carKeys(f).some(c=>tiles.has(c))) devs.push({f, period:f.pat});
+      if (f.type==='car' && f.reach && carKeys(f,2).some(c=>tiles.has(c))) devs.push({f, period:f.pat, ring:2});
     });
     if (!devs.length) return null;
     const snap=[...tiles].map(([k,t])=>[k,t,t.q,t.r,t.d]);
     const restore=()=>{ tiles.clear(); snap.forEach(([k,t,q,r,d])=>{ t.q=q; t.r=r; t.d=d; tiles.set(k,t); }); };
-    const apply=(dv,k)=>{ if (!k) return; if (dv.f.type==='car') carShift(dv.f,k);
+    const apply=(dv,k)=>{ if (!k) return; if (dv.f.type==='car') carShift(dv.f,k,dv.ring||1);
       else DIRS.forEach(([a,b])=>{ const t=tiles.get(key(dv.f.q+a,dv.f.r+b)); if (t) t.d=((t.d-k)%6+6)%6; }); };
     const ks=devs.map(()=>0); let best=null, tries=0;
     const rec=i=>{
       if (tries>2500) return;
       if (i===devs.length){ const tot=ks.reduce((a,b)=>a+b,0); if (!tot || (best && tot>=best.tot)) return;
+        if (devs.some(dv=>devs.reduce((a,d2,j)=>a+(d2.f===dv.f?ks[j]:0),0) > dv.f.turns)) return;   // both rings share one turn count
         tries++; devs.forEach((dv,j)=>apply(dv,ks[j])); const ok=test(); restore(); if (ok) best={tot, ks:ks.slice()}; return; }
       for (let k=0;k<=Math.min(devs[i].period-1, devs[i].f.turns);k++){ ks[i]=k; rec(i+1); } ks[i]=0;
     };
     rec(0);
     if (!best) return null;
     const j=best.ks.findIndex(k=>k>0);
-    return {f:devs[j].f, k:best.ks[j], total:best.tot};
+    return {f:devs[j].f, k:best.ks[j], ring:devs[j].ring||1, total:best.tot};
   }
 
   /* Peek: replay the solver from the current board and number the next safe moves */
@@ -1577,7 +1647,7 @@ function generate(n, noScramble, salt, opts){
     if (s.ok){ s.order.slice(0,3).forEach((k,i)=>{ const t=tiles.get(k); if (t) marks.push([t.el,i+1]); }); }
     else {
       const plan=rotSearch(()=>solve(boardNow()).ok);
-      if (plan) marks.push([plan.f.el,'\u00d7'+plan.k]);
+      if (plan) marks.push([plan.f.el,'\u00d7'+plan.k+(plan.ring===2?' hold':'')]);
     }
     if (!marks.length){ toast('No safe move from here. Try Restart.'); return; }
     marks.forEach(([el,label])=>{ const b=document.createElement('span'); b.className='badge'; b.textContent=label; el.appendChild(b); setTimeout(()=>b.remove(), 4000); });
