@@ -158,6 +158,7 @@ button:focus-visible{outline:2px solid var(--honey);outline-offset:3px;border-ra
 .f-pit .teeth path{fill:#ff6f6f;opacity:.85}
 .f-pit .teeth{animation:spin 6s linear infinite;transform-box:view-box}
 @keyframes spin{to{transform:rotate(360deg)}}
+.f-void .cell{fill:#9aa7ab;fill-opacity:.55;stroke:#c3cdd0;stroke-opacity:.7;stroke-width:3}
 .f-hole .cell{fill:url(#holeWall);stroke:#3d6874;stroke-width:3.5}
 .f-hole .lip{fill:none;stroke:rgba(255,255,255,.08);stroke-width:5}
 .f-hole .shade{fill:#000;filter:blur(1px)}
@@ -251,6 +252,7 @@ button:focus-visible{outline:2px solid var(--honey);outline-offset:3px;border-ra
 .trow:active:not(:disabled){transform:scale(.98)}
 .rlist{display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:8px}
 .rew{display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 6px;border-radius:16px;background:rgba(255,255,255,.06);border:1px solid var(--line);font-size:13px;font-weight:700}
+.rew.rare{grid-column:1/-1;border-color:#7fd3ff;background:rgba(127,211,255,.12)}
 .rew em{font-style:normal;color:var(--muted);font-size:12px}
 .rew:active{transform:scale(.95);background:rgba(246,184,75,.18)}
 .badge{position:absolute;right:8%;top:4%;min-width:22px;height:22px;padding:0 5px;border-radius:11px;background:#fff;color:#12303a;font-weight:800;font-size:13px;line-height:22px;text-align:center;z-index:7;box-shadow:0 2px 6px rgba(0,0,0,.4)}
@@ -459,7 +461,7 @@ button:focus-visible{outline:2px solid var(--honey);outline-offset:3px;border-ra
   <h2>Settings</h2>
   <div class="row"><div><span>Sound</span><small>Soft pops and taps</small></div><button class="sw" id="swSound" role="switch" aria-checked="true" type="button" aria-label="Sound"></button></div>
   <div class="row"><div><span>Relaxed mode</span><small>No hearts. Blocked taps cost nothing.</small></div><button class="sw" id="swRelax" role="switch" aria-checked="false" type="button" aria-label="Relaxed mode"></button></div>
-  <div class="row" style="border:0"><div><span>Privacy</span><small>No ads, no accounts, no tracking. Progress stays on this phone. Version <b id="appVer">28</b></small></div></div>
+  <div class="row" style="border:0"><div><span>Privacy</span><small>No ads, no accounts, no tracking. Progress stays on this phone. Version <b id="appVer">29</b></small></div></div>
   <button class="btn" id="bSetClose" type="button" style="margin-top:12px">Done</button>
   <button class="btn warn" id="bReset" type="button">Reset progress</button>
 </div></div>
@@ -554,6 +556,7 @@ function params(n){
   P.stones = P.R>=5 ? 6 : P.R>=4 ? 5 : 4;
   P.bias = Math.min(.95, P.bias + .1);
   P.theme = pick;
+  if (!pick.includes('arrows') && n%2===0) P.arrows = 1;   // arrow pads stay familiar between arrow-themed levels
   P.reach = pick.includes('carousels') && rng()<.6;
   P.deep = n%3===1;   // every third level is a deep one: long chains you have to plan
   P.bomb = n>=31 && n%6===1;
@@ -618,7 +621,7 @@ function generate(n, noScramble, salt, opts){
   if (n>=4 && R>=2){
     const style = Math.floor(rng()*5);
     const cut = (q,r) => { shape.delete(key(q,r)); shape.delete(key(-q,-r)); };
-    if (style===1 && R>=3){ cut(0,0); if (R>=4 && rng()<.5) DIRS.forEach(([a,b])=>cut(a,b)); }
+    if (style===1 && R>=3){ cut(0,0); if (R>=4 && rng()<.5 && P.legacy) DIRS.forEach(([a,b])=>cut(a,b)); }
     else if (style===2){ DIRS.forEach(([a,b])=>cut(a*R,b*R)); }
     else if (style>=3){ for (const k of [...shape]){ const [q,r]=unkey(k); if (hexDist(q,r)===R && rng()<.3) cut(q,r); } }
   }
@@ -947,7 +950,7 @@ function generate(n, noScramble, salt, opts){
     const sc=(size/50).toFixed(4);
     $('sockets').innerHTML = L.shape.map(([q,r])=>{ const [x,y]=pxOf(q,r); const f=feats.get(key(q,r));
       return '<g data-k="'+key(q,r)+'" transform="translate('+x.toFixed(1)+' '+y.toFixed(1)+') scale('+sc+')">'+(f ? FEAT_SVG[f.t](f.d,f) : '<path d="'+FACE+'"/>')+'</g>'; }).join('') +
-      [...L.gaps].map(k=>{ const [x,y]=pxOf(...unkey(k)); return '<g data-k="'+k+'" transform="translate('+x.toFixed(1)+' '+y.toFixed(1)+') scale('+sc+')">'+FEAT_SVG.hole()+'</g>'; }).join('') +
+      [...L.gaps].map(k=>{ const [x,y]=pxOf(...unkey(k)); return '<g data-k="'+k+'" transform="translate('+x.toFixed(1)+' '+y.toFixed(1)+') scale('+sc+')"><g class="f-void"><path class="cell" d="'+FACE+'"/></g></g>'; }).join('') +
       [...feats].filter(([k,f])=>f.t==='gate').map(([k,f])=>{ const [x,y]=pxOf(...unkey(k)); return '<g data-k="'+k+'" transform="translate('+x.toFixed(1)+' '+y.toFixed(1)+') scale('+sc+')">'+FEAT_SVG.gate(f.c)+'</g>'; }).join('') + '<g id="preview"></g>';
     tiles.forEach(t=>placeEl(t.el,t.q,t.r));
     fixed.forEach(f=>placeEl(f.el,f.q,f.r));
@@ -1233,7 +1236,17 @@ function generate(n, noScramble, salt, opts){
     res.pts.forEach((p,i)=>{
       const [x,y]=pxOf(p[0],p[1]); const ox=x-sx, oy=y-sy;
       if (p[3]===2){ dist+=TP*.3; nodes.push({x:ox,y:oy,rot:rot-200,dist,s:.08,o:0,tp:2}); dist+=TP*.35; nodes.push({x:ox,y:oy,rot,dist,s:1,o:1,tp:3}); lx=ox; ly=oy; return; }
-      if (i>0) dist+=Math.hypot(ox-lx,oy-ly);
+      if (i>0){
+        // ease into a portal and out of one: the cell next to the portal is crossed at half speed, so the tile
+        // slows as it sinks in and picks up speed gently as it comes out, instead of shooting away
+        const seg=Math.hypot(ox-lx,oy-ly), cell=SQ3*size, last=nodes[nodes.length-1], into=p[3]===1, outOf=last && last.tp===3;
+        if ((into||outOf) && seg>cell*1.2){
+          const f=into ? (seg-cell)/seg : cell/seg, mx=lx+(ox-lx)*f, my=ly+(oy-ly)*f;
+          dist += into ? seg-cell : cell*2;
+          nodes.push({x:mx,y:my,rot,dist,d:prevD});
+          dist += into ? cell*2 : seg-cell;
+        } else dist += (into||outOf) ? seg*2 : seg;
+      }
       if (p[2]!==prevD){ let dl=ANG[p[2]]-ANG[prevD]; dl=((dl+540)%360)-180; if (dl===-180) dl=180; rot+=dl; }
       prevD=p[2]; nodes.push({x:ox,y:oy,rot,dist,d:p[2],turn:i>0&&i<res.pts.length-1&&!p[3]}); lx=ox; ly=oy;
       if (p[3]===1){ nodes[nodes.length-1].tp=1; dist+=TP*.35; nodes.push({x:ox,y:oy,rot:rot+200,dist,s:.08,o:0,tp:1}); }
@@ -1593,7 +1606,7 @@ function generate(n, noScramble, salt, opts){
       else spellTxt=' Clear letters in word order for bonus honey.'; }
     $('winTitle').textContent = st===3 ? 'On target' : 'Level '+n+' cleared';
     starRow(st, $('winStars'));
-    $('winSub').textContent = 'Cleared in '+mode.moves+' moves. '+(mode.showcase ? (mode.moves<=mode.par ? 'That\u2019s the best possible!' : 'Best possible: '+mode.par+'.') : 'Target: '+mode.par+'.') + (choose ? ' You picked a prize.' : h ? ' +'+h+' honey.' : st<3 ? ' Hit the target for a prize.' : '') + spellTxt;
+    $('winSub').textContent = 'Cleared in '+mode.moves+' moves. '+(mode.showcase ? (mode.moves<=mode.par ? 'That\u2019s the best possible!' : 'Best possible: '+mode.par+'.') : 'Target: '+mode.par+'.') + (choose ? ' On target: prize won.' : h ? ' +'+h+' honey.' : st<3 ? ' Hit the target for a prize.' : '') + spellTxt;
     $('bNext').textContent='Next level';
     if (choose) pickPrize(h, afterWin); else afterWin();
   }
@@ -1705,6 +1718,7 @@ function generate(n, noScramble, salt, opts){
     heart:{name:'Extra heart', what:'Add a heart to this level, up to five.'},
     peek:{name:'Peek', what:'Number the next three safe moves.'},
     drill:{name:'Drill', what:'Bore an empty board space into a hole.', arm:'Drill ready: tap an empty board space.'},
+    pad:{name:'Pad turner', what:'Turn an arrow pad to point another way. Rare: only won by a flawless clear.', arm:'Tap an arrow pad to turn it. Done when it points right.'},
   };
   const PRICE = {heart:6, nudge:10, bridge:14, hammer:18, drill:20, peek:25};
   const TOOL_ICON = {
@@ -1713,6 +1727,7 @@ function generate(n, noScramble, salt, opts){
     bridge:'<path d="M3 17c3-8 15-8 18 0"/><path d="M3 17h18M7 17v-3M12 17v-5M17 17v-3"/>',
     heart:'<path d="M12 20s-7-4.4-9-8.7C1.8 8.2 3.8 5 7 5c2 0 3.4 1 4.2 2.4h1.6C13.6 6 15 5 17 5c3.2 0 5.2 3.2 4 6.3C19 15.6 12 20 12 20z"/>',
     peek:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+    pad:'<path d="M5 8l5 4-5 4M11 8l5 4-5 4"/><path d="M20 6a9 9 0 0 1 0 12"/><path d="M20 18l-3 0M20 18l0-3"/>',
     drill:'<path d="M4 9h10l3 3-3 3H4z"/><path d="M17 12h4M19 10l2 2-2 2"/><path d="M7 9v6M10 9v6"/>',
   };
   if (!save.tools) save.tools = {hammer:1, nudge:1, bridge:1, heart:1, peek:1};
@@ -1758,10 +1773,11 @@ function generate(n, noScramble, salt, opts){
   const toolSvg = id => '<svg viewBox="0 0 24 24" class="ticon">'+TOOL_ICON[id]+'</svg>';
   let armed = null;
   /* tool tray on the play screen: one tap uses or arms a tool; with none left it opens the Tools sheet to buy one */
-  const TRAY_ORDER=['hammer','bridge','nudge','drill','peek','heart'];
+  const TRAY_ORDER=['hammer','bridge','nudge','drill','peek','heart','pad'];
   function ttrayUI(){
     const el=$('ttray'); if (!el || !save.tools) return;
-    el.innerHTML=TRAY_ORDER.map(id=>{ const n=save.tools[id]||0; return '<button type="button" data-tt="'+id+'" class="'+(n?'':'none')+(armed===id?' on':'')+'" aria-label="'+TOOLS[id].name+'">'+toolSvg(id)+'<span>'+TOOLS[id].name.replace('Extra h','H')+'</span><em>'+n+'</em></button>'; }).join('');
+    const ids=TRAY_ORDER.filter(id=>id!=='pad' || (save.tools.pad||0)>0 || armed==='pad'); el.style.gridTemplateColumns='repeat('+ids.length+',1fr)';
+    el.innerHTML=ids.map(id=>{ const n=save.tools[id]||0; return '<button type="button" data-tt="'+id+'" class="'+(n?'':'none')+(armed===id?' on':'')+'" aria-label="'+TOOLS[id].name+'">'+toolSvg(id)+'<span>'+TOOLS[id].name.replace('Extra h','H').replace('Pad turner','Pad')+'</span><em>'+n+'</em></button>'; }).join('');
   }
   $('ttray').addEventListener('click', e=>{
     const b=e.target.closest('[data-tt]'); if (!b) return; const id=b.dataset.tt;
@@ -1770,9 +1786,10 @@ function generate(n, noScramble, salt, opts){
     useTool(id);
   });
   function setArmed(id){
+    if (id!=='pad' && L) L.padK=null;
     armed = id; if (typeof ttrayUI==='function') setTimeout(ttrayUI,0);
     const b=$('armed');
-    if (id){ b.innerHTML = toolSvg(id)+'<span>'+TOOLS[id].arm+'</span><b>Cancel</b>'; b.hidden=false; }
+    if (id){ b.innerHTML = toolSvg(id)+'<span>'+TOOLS[id].arm+'</span><b>'+(id==='pad'?'Done':'Cancel')+'</b>'; b.hidden=false; }
     else b.hidden=true;
   }
   $('armed').onclick = ()=>setArmed(null);
@@ -1808,7 +1825,7 @@ function generate(n, noScramble, salt, opts){
     hide('vTools');
     if ((save.tools[id]||0)<=0 || done) return;
     save.toolSeen=save.toolSeen||{};
-    if (!save.toolSeen[id]){ save.toolSeen[id]=1; persist(); return showDemo(id, ()=>useTool(id)); }
+    if (!save.toolSeen[id] && DEMO[id]){ save.toolSeen[id]=1; persist(); return showDemo(id, ()=>useTool(id)); }
     if (id==='heart'){
       if (save.relaxed || mode.kind==='chal'){ toast('Hearts are off in this mode.'); return; }
       if (hearts>=5){ toast('You already have five hearts.'); return; }
@@ -1839,6 +1856,13 @@ function generate(n, noScramble, salt, opts){
       f.el.firstChild.animate([{transform:'scale(1) rotate(0)',opacity:1},{transform:'scale(1.15) rotate(-6deg)',opacity:.8,offset:.3},{transform:'scale(.6)',opacity:0}],{duration:280,fill:'forwards'}).onfinish=()=>f.el.remove();
       tone(120,50,.25,'sawtooth',.12); tone(800,200,.1,'square',.04,.02);
       afterMove(); return true;
+    }
+    if (armed==='pad'){
+      const f=feats.get(k);
+      if (!f || f.t!=='arrow'){ setArmed(null); L.padK=null; return true; }
+      if (L.padK!==k){ if (!(save.tools.pad>0)){ setArmed(null); toast('No Pad turner left.'); return true; } save.tools.pad--; persist(); L.padK=k; }
+      f.d=(f.d+5)%6; const g=document.querySelector('#sockets [data-k="'+k+'"]'); if (g){ g.innerHTML=FEAT_SVG.arrow(f.d); g.firstChild.animate([{transform:'rotate(-60deg)'},{transform:'rotate(0deg)'}],{duration:240,easing:'cubic-bezier(.3,1.4,.5,1)'}); }
+      sfx.rot(); if (typeof toolsUI==='function') toolsUI(); return true;
     }
     if (armed==='drill'){
       const f=feats.get(k), onBoard=L.R.has(k);
@@ -1915,7 +1939,7 @@ function generate(n, noScramble, salt, opts){
   function toolsUI(){
     const hb=save.honey||0;
     $('honeyBal').textContent = hb;
-    $('toolList').innerHTML = Object.keys(TOOLS).map(id=>'<div class="trow'+((save.tools[id]||0)?'':' off')+'"><button type="button" class="use" data-t="'+id+'">'+toolSvg(id)+'<span><b>'+TOOLS[id].name+'</b><small>'+TOOLS[id].what+'</small></span><em>'+(save.tools[id]||0)+'</em></button><button type="button" class="buy" data-buy="'+id+'"'+(hb>=PRICE[id]?'':' disabled')+'>Buy '+PRICE[id]+'</button></div>').join('');
+    $('toolList').innerHTML = Object.keys(TOOLS).map(id=>'<div class="trow'+((save.tools[id]||0)?'':' off')+'"><button type="button" class="use" data-t="'+id+'">'+toolSvg(id)+'<span><b>'+TOOLS[id].name+'</b><small>'+TOOLS[id].what+'</small></span><em>'+(save.tools[id]||0)+'</em></button><button type="button" class="buy" data-buy="'+id+'"'+(hb>=PRICE[id]?'':' disabled')+'>Buy '+PRICE[id]+'</button></div>'.replace(PRICE[id]==null?/<button type="button" class="buy"[^]*<\/button>/:/$^/, '<span class="own">Prize only</span>')).join('');
     $('toolCount').textContent = Object.values(save.tools).reduce((a,b)=>a+b,0);
   }
   $('bTools').onclick = ()=>{ if (armed){ setArmed(null); return; } toolsUI(); show('vTools'); };
@@ -1941,18 +1965,21 @@ function generate(n, noScramble, salt, opts){
   }
   // pick one prize: honey, a word hint (a definition of a secret word), or a Peek
   function pickPrize(h, then){
+    const flawless = misses===0 && mode.active/1000 <= Math.max(30, mode.par*3);
     rewardThen=then;
     $('rewTitle').textContent='On target! Pick a prize';
     $('rewSub').textContent='You cleared it within the target. Choose one.';
     $('rewList').innerHTML='<button type="button" class="rew" data-prize="hint"><b>Word hint</b><em>Describes a secret word by its meaning. You have '+(save.hints||0)+'.</em></button>'+
       '<button type="button" class="rew" data-prize="peek"><b>Peek</b><em>Shows the next safe moves on a board.</em></button>'+
-      '<button type="button" class="rew" data-prize="honey"><b>+'+h+' honey</b><em>Spend it on tools.</em></button>';
+      '<button type="button" class="rew" data-prize="honey"><b>+'+h+' honey</b><em>Spend it on tools.</em></button>'+
+      (flawless ? '<button type="button" class="rew rare" data-prize="pad"><b>Pad turner</b><em>Rare. Turns an arrow pad. Only for a flawless clear.</em></button>' : '');
     show('vReward'); sfx.win();
   }
   $('rewList').onclick = e=>{
     const pz=e.target.closest('[data-prize]');
     if (pz){ const k=pz.dataset.prize, h=+((pz.textContent.match(/\+(\d+)/)||[])[1]||0);
       if (k==='hint'){ save.hints=(save.hints||0)+1; toast('Word hint saved. Use it in Honeycomb or a spelling round.'); }
+      else if (k==='pad'){ save.tools.pad=(save.tools.pad||0)+1; toast('Pad turner added. It shows in your tool tray.'); }
       else if (k==='peek'){ save.tools.peek=(save.tools.peek||0)+1; toast('Peek added to your tools.'); }
       else addHoney(h);
       persist(); if (typeof toolsUI==='function') toolsUI();
@@ -2131,8 +2158,8 @@ function generate(n, noScramble, salt, opts){
     show('vReward'); sfx.win();
   }
   function secretPrize(then){
-    const got=['hammer']; const ids=Object.keys(BUNDLE_W), tot=ids.reduce((a,k)=>a+BUNDLE_W[k],0);
-    for (let i=0;i<2;i++){ let r=Math.random()*tot; got.push(ids.find(k=>(r-=BUNDLE_W[k])<0)||'heart'); }
+    const got=['pad','hammer']; const ids=Object.keys(BUNDLE_W), tot=ids.reduce((a,k)=>a+BUNDLE_W[k],0);   // the hardest words pay the rare Pad turner
+    for (let i=0;i<1;i++){ let r=Math.random()*tot; got.push(ids.find(k=>(r-=BUNDLE_W[k])<0)||'heart'); }
     got.forEach(id=>save.tools[id]=(save.tools[id]||0)+1); save.secrets=(save.secrets||0)+1; persist(); if (typeof toolsUI==='function') toolsUI();
     rewardThen=then; $('rewTitle').textContent='Secret prize';
     $('rewSub').textContent='You found all three secret words. Your prize: '+got.map(id=>TOOLS[id].name).join(', ')+'.';
