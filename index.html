@@ -453,7 +453,7 @@ button:focus-visible{outline:2px solid var(--honey);outline-offset:3px;border-ra
   <h2>Settings</h2>
   <div class="row"><div><span>Sound</span><small>Soft pops and taps</small></div><button class="sw" id="swSound" role="switch" aria-checked="true" type="button" aria-label="Sound"></button></div>
   <div class="row"><div><span>Relaxed mode</span><small>No hearts. Blocked taps cost nothing.</small></div><button class="sw" id="swRelax" role="switch" aria-checked="false" type="button" aria-label="Relaxed mode"></button></div>
-  <div class="row" style="border:0"><div><span>Privacy</span><small>No ads, no accounts, no tracking. Progress stays on this phone. Version <b id="appVer">25</b></small></div></div>
+  <div class="row" style="border:0"><div><span>Privacy</span><small>No ads, no accounts, no tracking. Progress stays on this phone. Version <b id="appVer">26</b></small></div></div>
   <button class="btn" id="bSetClose" type="button" style="margin-top:12px">Done</button>
   <button class="btn warn" id="bReset" type="button">Reset progress</button>
 </div></div>
@@ -548,7 +548,8 @@ function params(n){
   P.theme = pick;
   P.reach = pick.includes('carousels') && rng()<.6;
   P.deep = n%3===1;   // every third level is a deep one: long chains you have to plan
-  P.bomb = n>=31 && n%6===1;   // half the deep levels: a locked cluster that only a bomb can clear   // a long-reach carousel shows up on some carousel levels
+  P.bomb = n>=31 && n%6===1;
+  if (isGateLevel(n)){ P.rotators = Math.max(P.rotators, 3); P.carousels = Math.max(P.carousels, 1); P.bomb = false; }   // gate levels: rotators turn tiles toward the wrong gates, so the colors matter   // half the deep levels: a locked cluster that only a bomb can clear   // a long-reach carousel shows up on some carousel levels
   return P;
 }
 function paramsBase(n){
@@ -655,7 +656,15 @@ function generate(n, noScramble, salt, opts){
       // off-board cells next to the board, with the headings that can reach them
       const rim = new Map();
       for (const k of shape){ const [q,r]=unkey(k); DIRS.forEach(([a,b],d)=>{ const nk=key(q+a,r+b); if (!shape.has(nk)){ if (!rim.has(nk)) rim.set(nk,[]); rim.get(nk).push(d); } }); }
-      for (const [nk,ds] of rim) if (rng()<.85) feats.set(nk,{t:'gate', c:ds[Math.floor(rng()*ds.length)]});
+      if (P.legacy){ for (const [nk,ds] of rim) if (rng()<.85) feats.set(nk,{t:'gate', c:ds[Math.floor(rng()*ds.length)]}); }
+      else {
+        // one color per side of the board, and every exit gated: side i faces between headings i and i+1, and only its color gets out.
+        // Corners take a side's color too, so some of them let nothing out at all.
+        const sideOf = nk => { const [q,r]=unkey(nk), a=Math.atan2(1.5*r, SQ3*(q+r/2))*180/Math.PI; let b=0, bd=1e9;
+          for (let i=0;i<6;i++){ const dd=Math.abs(((a-(ANG[i]-30))%360+540)%360-180); if (dd<bd-1e-6){ bd=dd; b=i; } } return b; };
+        const sideC = [0,1,2,3,4,5].map(i=>(i + (rng()<.5?0:1))%6);
+        for (const [nk] of rim){ if (hexDist(...unkey(nk))<R) continue; feats.set(nk,{t:'gate', c:sideC[sideOf(nk)]}); }
+      }
     }
     // bomb: an interior cell with two locked pairs of tiles around it (each pair points at each other, so neither can ever move)
     // and two open lanes. Tiles sent down a lane feed the bomb; when its count runs out it blows up and frees the pairs.
@@ -732,7 +741,7 @@ function generate(n, noScramble, salt, opts){
   // Pick the scramble that leaves the most tiles around the rotator aimed straight at an obstacle.
   const fixedSolid = new Set([...best.stones, ...best.rotators, ...best.cars].map(([q,r])=>key(q,r)));
   const featMap = new Map(best.feats.map(([q,r,f])=>[key(q,r),f]));
-  const facesObstacle = t => { const tr=trace(t.q,t.r,t.d,shape,(x,y)=>fixedSolid.has(key(x,y))||tmap.has(key(x,y))?1:0,(x,y)=>featMap.get(key(x,y))||null,true); return tr.end==='blocked' && tr.at && fixedSolid.has(key(...tr.at)) ? 2 : tr.end==='blocked' ? 1 : 0; };
+  const facesObstacle = t => { const tr=trace(t.q,t.r,t.d,shape,(x,y)=>fixedSolid.has(key(x,y))||tmap.has(key(x,y))?1:0,(x,y)=>featMap.get(key(x,y))||null,true); return tr.gate && !P.legacy ? 3 : tr.end==='blocked' && tr.at && fixedSolid.has(key(...tr.at)) ? 2 : tr.end==='blocked' ? 1 : 0; };
   let rotTaps = 0; const rotTurns = [];
   if (!noScramble) best.rotators.forEach(([q,r])=>{
     const ring = DIRS.map(([a,b])=>tmap.get(key(q+a,r+b))).filter(Boolean);
@@ -931,7 +940,7 @@ function generate(n, noScramble, salt, opts){
     $('sockets').innerHTML = L.shape.map(([q,r])=>{ const [x,y]=pxOf(q,r); const f=feats.get(key(q,r));
       return '<g data-k="'+key(q,r)+'" transform="translate('+x.toFixed(1)+' '+y.toFixed(1)+') scale('+sc+')">'+(f ? FEAT_SVG[f.t](f.d,f) : '<path d="'+FACE+'"/>')+'</g>'; }).join('') +
       [...L.gaps].map(k=>{ const [x,y]=pxOf(...unkey(k)); return '<g data-k="'+k+'" transform="translate('+x.toFixed(1)+' '+y.toFixed(1)+') scale('+sc+')">'+FEAT_SVG.hole()+'</g>'; }).join('') +
-      [...feats].filter(([k,f])=>f.t==='gate').map(([k,f])=>{ const [x,y]=pxOf(...unkey(k)); return '<g transform="translate('+x.toFixed(1)+' '+y.toFixed(1)+') scale('+sc+')">'+FEAT_SVG.gate(f.c)+'</g>'; }).join('') + '<g id="preview"></g>';
+      [...feats].filter(([k,f])=>f.t==='gate').map(([k,f])=>{ const [x,y]=pxOf(...unkey(k)); return '<g data-k="'+k+'" transform="translate('+x.toFixed(1)+' '+y.toFixed(1)+') scale('+sc+')">'+FEAT_SVG.gate(f.c)+'</g>'; }).join('') + '<g id="preview"></g>';
     tiles.forEach(t=>placeEl(t.el,t.q,t.r));
     fixed.forEach(f=>placeEl(f.el,f.q,f.r));
     crumbs.forEach(c=>placeEl(c.el,c.q,c.r));
@@ -947,7 +956,7 @@ function generate(n, noScramble, salt, opts){
     crumble:{title:'Crumble tiles', text:'A crumble tile is a thin crust over a hole. Tiles can slide across it, but it only breaks when the sliding tile has a clear run all the way out. Then the hole opens for every tile after it. A blocked slide leaves it whole and costs a heart.', art:()=>ART(strip(crumbleSVG()))},
     docks:{title:'Docks', text:'A tile that slides into a dock stops there and waits, which frees its old spot. Tap it again to send it on its way.', art:()=>ART(FEAT_SVG.dock())},
     portals:{title:'Portals', text:'A tile that slides into a portal comes out of the portal with the same color and keeps going the same way. Press and hold a tile to see where it jumps.', art:()=>ART(FEAT_SVG.portal(0,{id:0}))},
-    gates:{title:'Gate level', text:'Colored gates sit around the edge. A gate only lets out a tile of its own color; any other tile bounces back and costs a heart. Plain edges still let everything out. Gate levels pay double honey and prize points.', art:()=>ART(FEAT_SVG.gate(0))},
+    gates:{title:'Gate level', text:'Every side of the board has a colored gate, and it only lets out tiles of that color. Any other tile bounces back and costs a heart. Some tiles start out facing the wrong gate: turn them with a rotator or carousel first. Gate levels pay double honey and prize points.', art:()=>ART(FEAT_SVG.gate(0))},
     carousels:{title:'Carousels', text:'A carousel carries tiles around itself. Each tap moves every tile on its claws one step clockwise, turning them with it. Two claws swap tiles, three cycle them, six turn the whole ring. The number is how many turns it has left.', art:()=>ART(strip(fixedSVG('car',3,3,0)))},
     bomb:{title:'Bomb', text:'Some tiles are locked in pairs that point at each other and can never move. Slide tiles into the bomb: each one is swallowed and lowers its count. When the count hits zero it blows up and clears all six cells around it.', art:()=>ART(strip(fixedSVG('bomb',3)))},
     reach:{title:'Long-reach carousel', text:'This carousel has blue telescoping arms. Tap it to turn the tiles right next to it, like any carousel. Press and hold it to reach one cell further and turn the outer tiles instead. Both use the same turn count.', art:()=>'<svg viewBox="-130 -130 260 260">'+strip(fixedSVG('car',3,3,0,true)).replace(/^<svg[^>]*>/,'').replace(/<\/svg>$/,'')+'</svg>'},
@@ -990,10 +999,17 @@ function generate(n, noScramble, salt, opts){
     inner.animate([{transform:tf(x0-x1,y0-y1,0)},{transform:tf(0,0,0)}],{duration:why==='mag'?300:380,easing:why==='mag'?'cubic-bezier(.5,0,.2,1.4)':'ease-in-out'});
     if (why==='mag') tone(180,260,.12,'sine',.08); else tone(140,160,.15,'triangle',.05);
   }
+  // a short red pulse line from the magnet to a tile it pulls
+  function beam(x0,y0,x1,y1){
+    const svg=$('sockets'), ln=document.createElementNS('http://www.w3.org/2000/svg','line');
+    ln.setAttribute('x1',x0); ln.setAttribute('y1',y0); ln.setAttribute('x2',x1); ln.setAttribute('y2',y1);
+    ln.setAttribute('stroke','#ff5a6a'); ln.setAttribute('stroke-width',Math.max(3,size*.14)); ln.setAttribute('stroke-dasharray','4 7'); ln.setAttribute('stroke-linecap','round');
+    svg.appendChild(ln); ln.animate([{opacity:0},{opacity:1,offset:.2},{opacity:0}],{duration:650}).onfinish=()=>ln.remove();
+  }
   function syncWalls(){
     const on=new Set(); feats.forEach((f,k)=>{ if (f.t==='switch' && tiles.has(k)) on.add(f.id); });
     fixed.forEach((f,k)=>{ if (f.type!=='wall') return; const open = on.has(f.wid) || (f.open && tiles.has(k));
-      if (open!==!!f.open){ f.open=open; f.el.classList.toggle('open', open); tone(open?260:200, open?520:110, .18, 'triangle', .08); } });
+      if (open!==!!f.open){ f.open=open; f.el.classList.toggle('open', open); toast(open?'The switch opened the wall.':'The wall closed.'); tone(open?260:200, open?520:110, .18, 'triangle', .08); } });
   }
   function meltIce(res, delay){
     res.touched.forEach(ck=>{ const f=feats.get(ck); if (!f || f.t!=='ice') return; f.n--;
@@ -1016,11 +1032,14 @@ function generate(n, noScramble, salt, opts){
       syncWalls();
       const belts=[...feats].filter(([k,f])=>f.t==='conv' && tiles.has(k));
       belts.sort((a,b)=>{ const [aq,ar]=unkey(a[0]), [bq,br]=unkey(b[0]), [dq,dr]=DIRS[a[1].d]; return (bq*dq+br*dr)-(aq*dq+ar*dr); });
+      let belted=0, pulled=0;
       belts.forEach(([k,f])=>{ const t=tiles.get(k); if (!t) return; const nq=t.q+DIRS[f.d][0], nr=t.r+DIRS[f.d][1];
-        if (hexDist(nq,nr)<=L.n_R && cellAt(nq,nr)!==0) return; nudge(t, nq, nr, 'belt'); });
+        if (hexDist(nq,nr)<=L.n_R && cellAt(nq,nr)!==0) return; belted++; nudge(t, nq, nr, 'belt'); });
       fixed.forEach((m,mk)=>{ if (m.type!=='magnet') return;
         DIRS.forEach(([a,b])=>{ for (let i=1;i<=2*L.n_R;i++){ const x=m.q+a*i, y=m.r+b*i, ck=key(x,y); if (hexDist(x,y)>L.n_R) return; const fx=fixed.get(ck); if (fx && !fx.open) return;
-          const t=tiles.get(ck); if (t){ if (i>=2) nudge(t, x-a, y-b, 'mag'); return; } } }); });
+          const t=tiles.get(ck); if (t){ if (i>=2){ pulled++; m.pulls=(m.pulls||0)+1; const [mx,my]=pxOf(m.q,m.r), [tx,ty]=pxOf(x,y); beam(mx,my,tx,ty); nudge(t, x-a, y-b, 'mag'); } return; } } });
+        if (m.pulls){ m.pulls=0; m.el.firstChild.animate([{transform:'scale(1)',filter:'drop-shadow(0 0 0 #ff5a6a)'},{transform:'scale(1.15)',filter:'drop-shadow(0 0 14px #ff5a6a)'},{transform:'scale(1)',filter:'drop-shadow(0 0 0 #ff5a6a)'}],{duration:450}); } });
+      if (pulled) toast('The magnet pulled '+(pulled===1?'a tile':pulled+' tiles')+' one cell closer.'); else if (belted) toast('The belt carried '+(belted===1?'a tile':belted+' tiles')+' one cell.');
       syncWalls();
       tiles.forEach((t,k)=>{ if (t.timer==null) return; t.timer--;
         if (t.timer>0){ t.el.firstChild.innerHTML=tileSVG(t.d,t.letter,t.timer); if (t.timer<=1) t.el.firstChild.animate([{transform:'scale(1)'},{transform:'scale(1.1)'},{transform:'scale(1)'}],{duration:300}); return; }
@@ -1378,7 +1397,12 @@ function generate(n, noScramble, salt, opts){
       portalFx(res, nodes, t, d=>d/reach*outMs);
       if (!isGlass) inner.firstChild.animate([{filter:'brightness(1)'},{filter:'brightness(1.5) saturate(.4)',offset:outMs/total},{filter:'brightness(1)'}],{duration:total});
       turnSounds(reach,outMs,null);
-      if (res.at){
+      if (res.gate){   // a gate of the wrong color: it flares and says whose way out it is
+        const g=document.querySelector('#sockets [data-k="'+key(...res.at)+'"]');
+        if (g){ g.style.transformBox='fill-box'; g.style.transformOrigin='center'; g.animate([{transform:'scale(1)',filter:'brightness(1)'},{transform:'scale(1.35)',filter:'brightness(2.2)'},{transform:'scale(1)',filter:'brightness(1)'}],{duration:420,delay:outMs-40}); }
+        setTimeout(()=>toast('Wrong color: that side only lets out tiles of its own color. Turn this tile first.'), outMs);
+      }
+      else if (res.at){
         const bk=key(...res.at);
         if (isGlass) shatterGlass(bk, outMs-20);
         else { const b = tiles.get(bk) || fixed.get(bk); if (b) b.el.firstChild.animate([{transform:'translate(0,0)'},{transform:'translate('+ux*step*.1+'px,'+uy*step*.1+'px)'},{transform:'translate(0,0)'}],{duration:260,delay:outMs,easing:'ease-out'}); }
