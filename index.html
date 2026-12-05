@@ -453,7 +453,7 @@ button:focus-visible{outline:2px solid var(--honey);outline-offset:3px;border-ra
   <h2>Settings</h2>
   <div class="row"><div><span>Sound</span><small>Soft pops and taps</small></div><button class="sw" id="swSound" role="switch" aria-checked="true" type="button" aria-label="Sound"></button></div>
   <div class="row"><div><span>Relaxed mode</span><small>No hearts. Blocked taps cost nothing.</small></div><button class="sw" id="swRelax" role="switch" aria-checked="false" type="button" aria-label="Relaxed mode"></button></div>
-  <div class="row" style="border:0"><div><span>Privacy</span><small>No ads, no accounts, no tracking. Progress stays on this phone. Version <b id="appVer">26</b></small></div></div>
+  <div class="row" style="border:0"><div><span>Privacy</span><small>No ads, no accounts, no tracking. Progress stays on this phone. Version <b id="appVer">27</b></small></div></div>
   <button class="btn" id="bSetClose" type="button" style="margin-top:12px">Done</button>
   <button class="btn warn" id="bReset" type="button">Reset progress</button>
 </div></div>
@@ -954,13 +954,13 @@ function generate(n, noScramble, salt, opts){
     pits:{title:'Pits', text:'A pit destroys any tile that slides into it. That counts as clearing the tile, so a pit is a second way out.', art:()=>ART(FEAT_SVG.pit())},
     holes:{title:'Holes', text:'A tile that slides over a hole drops through it and is cleared. Holes are exits in the middle of the board.', art:()=>ART(FEAT_SVG.hole())},
     crumble:{title:'Crumble tiles', text:'A crumble tile is a thin crust over a hole. Tiles can slide across it, but it only breaks when the sliding tile has a clear run all the way out. Then the hole opens for every tile after it. A blocked slide leaves it whole and costs a heart.', art:()=>ART(strip(crumbleSVG()))},
-    docks:{title:'Docks', text:'A tile that slides into a dock stops there and waits, which frees its old spot. Tap it again to send it on its way.', art:()=>ART(FEAT_SVG.dock())},
+    docks:{title:'Docks', text:'A tile that slides into a dock stops there and waits, which frees its old spot. Tap it to send it on, or slide another tile into the dock: it knocks the parked tile out along its own arrow and takes its place.', art:()=>ART(FEAT_SVG.dock())},
     portals:{title:'Portals', text:'A tile that slides into a portal comes out of the portal with the same color and keeps going the same way. Press and hold a tile to see where it jumps.', art:()=>ART(FEAT_SVG.portal(0,{id:0}))},
     gates:{title:'Gate level', text:'Every side of the board has a colored gate, and it only lets out tiles of that color. Any other tile bounces back and costs a heart. Some tiles start out facing the wrong gate: turn them with a rotator or carousel first. Gate levels pay double honey and prize points.', art:()=>ART(FEAT_SVG.gate(0))},
-    carousels:{title:'Carousels', text:'A carousel carries tiles around itself. Each tap moves every tile on its claws one step clockwise, turning them with it. Two claws swap tiles, three cycle them, six turn the whole ring. The number is how many turns it has left.', art:()=>ART(strip(fixedSVG('car',3,3,0)))},
+    carousels:{title:'Carousels', text:'A carousel carries tiles around itself. Each tap moves every tile on its claws one step clockwise, turning them with it. Two claws swap tiles, three cycle them, six turn the whole ring. The number is how many turns it has left. When it runs out, the carousel sinks into the floor and its cell opens up.', art:()=>ART(strip(fixedSVG('car',3,3,0)))},
     bomb:{title:'Bomb', text:'Some tiles are locked in pairs that point at each other and can never move. Slide tiles into the bomb: each one is swallowed and lowers its count. When the count hits zero it blows up and clears all six cells around it.', art:()=>ART(strip(fixedSVG('bomb',3)))},
     reach:{title:'Long-reach carousel', text:'This carousel has blue telescoping arms. Tap it to turn the tiles right next to it, like any carousel. Press and hold it to reach one cell further and turn the outer tiles instead. Both use the same turn count.', art:()=>'<svg viewBox="-130 -130 260 260">'+strip(fixedSVG('car',3,3,0,true)).replace(/^<svg[^>]*>/,'').replace(/<\/svg>$/,'')+'</svg>'},
-    rotators:{title:'Rotators', text:'Tap a rotator to turn every tile touching it one notch clockwise. The number in the middle is how many turns it has left, so spend them carefully.', art:()=>ART(strip(fixedSVG('rot',3)))},
+    rotators:{title:'Rotators', text:'Tap a rotator to turn every tile touching it one notch clockwise. The number in the middle is how many turns it has left. When it runs out, the rotator sinks into the floor and its cell opens up.', art:()=>ART(strip(fixedSVG('rot',3)))},
   };
   function maybeIntro(n){
     // introduce each mechanic the first time a level actually contains it
@@ -1287,9 +1287,21 @@ function generate(n, noScramble, salt, opts){
     done=true; setTimeout(()=>show('vStuck'), 700);
   }
 
+  let relaying=false;
   function moveTile(k, bridged){
     const t=tiles.get(k);
     tiles.delete(k);                                  // the mover's own cell is empty while it travels
+    // a dock gives way: a tile that slides into an occupied dock knocks the parked tile out along its own arrow and takes its place
+    if (!bridged && !relaying){
+      const pre=trace(t.q,t.r,t.d,L.R,cellAt,featAt,false), ak=pre.at && key(...pre.at), df=ak && feats.get(ak), pk=ak && tiles.get(ak);
+      if (pre.end==='blocked' && !pre.gate && df && (df.t==='dock'||df.t==='switch') && pk && !pk.el.classList.contains('moving')){
+        tiles.delete(ak); const out=gapify(trace(pk.q,pk.r,pk.d,L.R,cellAt,featAt,false)); tiles.set(ak,pk);
+        if (out.end!=='blocked' && out.end!=='glass'){
+          relaying=true; try { moveTile(ak); } finally { relaying=false; }
+          const [px,py]=pxOf(...pre.at); shards(px,py,'#f6b84b',6,'fall',0); tone(500,760,.1,'square',.05);
+        }
+      }
+    }
     let hopped=null;
     const cellUse = bridged ? (x,y)=>{ const c=cellAt(x,y); if (c===1 && !hopped && tiles.has(key(x,y))){ hopped=key(x,y); return 0; } return c; } : cellAt;
     // a bridge also spans the first pit or hole in the way, so a letter tile can be carried across it
@@ -1417,7 +1429,7 @@ function generate(n, noScramble, salt, opts){
         }
       }
     }
-    afterMove();
+    if (!relaying) afterMove();
   }
 
   const carKeys = (f, ring=1) => carCells(f.q,f.r,f.pat,f.o,ring).map(([a,b])=>key(a,b));
@@ -1449,7 +1461,16 @@ function generate(n, noScramble, salt, opts){
       t.el.classList.add('moving');
       inner.animate(kf,{duration:DUR, easing:'cubic-bezier(.45,0,.3,1)'}).onfinish=()=>t.el.classList.remove('moving');
     });
+    spendDial(f, DUR+60);
     setTimeout(afterMove, DUR*.6);
+  }
+  // a dial with no turns left sinks into the floor and gives way, instead of sitting there as a dead block
+  function spendDial(f, delay){
+    if (f.turns>0) return;
+    const k=key(f.q,f.r); fixed.delete(k);
+    setTimeout(()=>{ const [bx,by]=pxOf(f.q,f.r); shards(bx,by,f.type==='car'?'#b08a43':'#6f949b',10,'fall',0);
+      f.el.firstChild.animate([{transform:'scale(1)',opacity:1,filter:'brightness(1)'},{transform:'scale(.35)',opacity:0,filter:'brightness(.3)'}],{duration:420,easing:'ease-in',fill:'forwards'}).onfinish=()=>f.el.remove();
+      tone(240,90,.3,'triangle',.08); toast('That dial is used up, so it sank into the floor. Its cell is open now.'); }, delay);
   }
   function turnRotator(f){
     if (!(f.turns>0)){ f.el.firstChild.animate([{transform:'translateX(0)'},{transform:'translateX(-4px)'},{transform:'translateX(4px)'},{transform:'translateX(0)'}],{duration:240}); toast('This rotator has no turns left.'); sfx.block(0); return; }
@@ -1465,6 +1486,7 @@ function generate(n, noScramble, salt, opts){
       const an=inner.animate([{transform:'rotate(-60deg)'},{transform:'rotate(0deg)'}],{duration:240,easing:'cubic-bezier(.3,1.4,.5,1)'});
       inner.innerHTML=tileSVG(t.d,t.letter,t.timer);   // new arrow + its color; the animation swings it from the old angle
     });
+    spendDial(f, 300);
     afterMove();
   }
 
