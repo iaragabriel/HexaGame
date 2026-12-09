@@ -59,7 +59,7 @@ button:focus-visible{outline:2px solid var(--honey);outline-offset:3px;border-ra
 .board{position:relative}
 .board.shake{animation:shake .38s}
 .sockets{position:absolute;inset:0;overflow:visible;pointer-events:none}
-.sockets path{fill:rgba(214,238,236,.045);stroke:rgba(214,238,236,.07);stroke-width:1.5}
+.sockets path{fill:rgba(200,230,232,.3);stroke:rgba(230,245,246,.45);stroke-width:2}
 .tiles{position:absolute;inset:0}
 .tile{position:absolute;left:0;top:0;will-change:transform;pointer-events:none}
 .tile .in{width:100%;height:100%;will-change:transform}
@@ -158,7 +158,7 @@ button:focus-visible{outline:2px solid var(--honey);outline-offset:3px;border-ra
 .f-pit .teeth path{fill:#ff6f6f;opacity:.85}
 .f-pit .teeth{animation:spin 6s linear infinite;transform-box:view-box}
 @keyframes spin{to{transform:rotate(360deg)}}
-.f-void .cell{fill:#9aa7ab;fill-opacity:.55;stroke:#c3cdd0;stroke-opacity:.7;stroke-width:3}
+.f-void .cell{fill:#c9d2d4;fill-opacity:.82;stroke:#eef3f4;stroke-opacity:.9;stroke-width:3}
 .f-hole .cell{fill:url(#holeWall);stroke:#3d6874;stroke-width:3.5}
 .f-hole .lip{fill:none;stroke:rgba(255,255,255,.08);stroke-width:5}
 .f-hole .shade{fill:#000;filter:blur(1px)}
@@ -281,6 +281,21 @@ button:focus-visible{outline:2px solid var(--honey);outline-offset:3px;border-ra
 .whint.none{background:rgba(255,255,255,.08);color:var(--muted)}
 .wclue{margin:8px 0 6px;padding:8px 12px;font-size:13px!important;border-radius:12px;background:rgba(243,181,60,.1);border:1px solid rgba(243,181,60,.35);font-size:14px;line-height:1.35;text-align:left}
 .wclue b{display:block;color:#ffd98c;margin-bottom:4px}.wclue p{margin:4px 0;display:flex;gap:8px;white-space:normal;overflow:visible;text-overflow:clip;font-size:14px;line-height:1.35;color:var(--text)}.wclue p i{flex:none;font-style:normal;font-weight:800;color:#ffd98c}.wclue small{display:block;margin-top:4px;color:var(--muted);font-size:12px}
+.whints{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center;margin-top:8px}
+.whints span{width:100%;font-size:12px;color:var(--muted)}
+.whints button{padding:7px 11px;border-radius:12px;font-size:13px;font-weight:800;color:#2b1a00;background:linear-gradient(#ffe7a8,#f3b53c);box-shadow:0 3px 0 rgba(0,0,0,.3)}
+.whints button.open{background:linear-gradient(#bfe9ff,#7fc9ee)}
+.whints button.none{background:rgba(255,255,255,.08);color:var(--muted)}
+.whints button.got,.whints button:disabled{background:rgba(143,215,127,.18);color:#8fd77f;box-shadow:none}
+.sumsec{display:flex;flex-direction:column;gap:8px;text-align:left;margin:6px 0 10px}
+.sumsec .sumw{padding:8px 12px;border-radius:12px;background:rgba(255,255,255,.06);border:1px solid var(--line)}
+.sumsec .sumw b{font-size:16px;letter-spacing:.05em}.sumsec .sumw em{font-style:normal;font-size:12px;color:#ff8f8f}.sumsec .sumw.got em{color:#8fd77f}
+.sumsec .sumw p{margin:3px 0 0!important;font-size:13px!important;color:var(--text)}
+.sumh{margin:4px 0 2px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.sumkey{font-size:12px!important;color:var(--muted)}
+.sumall{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;margin:6px 0 14px}
+.sumall span,.sumkey span{padding:3px 8px;border-radius:99px;font-size:12px;letter-spacing:.04em;background:rgba(255,255,255,.05);color:#c7d3d6}
+.sumall span.f,.sumkey span.f{background:#e5484d;color:#fff;font-weight:800}
 .wsecret{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:6px;font-size:12px;color:var(--muted)}
 .wsecret i{width:16px;height:18px;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:rgba(255,255,255,.12)}
 .wsecret i.on{background:linear-gradient(#fff1b0,#f3b53c);animation:wordPop .5s cubic-bezier(.34,1.56,.64,1)}
@@ -420,10 +435,20 @@ button:focus-visible{outline:2px solid var(--honey);outline-offset:3px;border-ra
   <div class="wscore" id="wScore"></div>
   <div class="wgoal" id="wGoal"></div>
   <div class="wsecret" id="wSecret" hidden></div>
-  <button class="whint" id="wHint" type="button" hidden></button>
+  <div class="whints" id="wHint" hidden></div>
   <div class="wclue" id="wClue" hidden></div>
   <div class="wfound" id="wFound"></div>
   <button class="btn ghost" id="wDone" type="button">Done</button>
+</div></div>
+
+<div class="veil" id="vWordSum" hidden><div class="card word">
+  <h2>Round over</h2>
+  <p id="sumSub"></p>
+  <div class="sumsec" id="sumSec"></div>
+  <h3 class="sumh">Every word these letters make</h3>
+  <p class="sumkey"><span class="f">Found</span> <span>Missed</span></p>
+  <div class="sumall" id="sumAll"></div>
+  <button class="btn" id="bSumOk" type="button">Continue</button>
 </div></div>
 
 <div class="veil" id="vReward" hidden><div class="card">
@@ -461,7 +486,7 @@ button:focus-visible{outline:2px solid var(--honey);outline-offset:3px;border-ra
   <h2>Settings</h2>
   <div class="row"><div><span>Sound</span><small>Soft pops and taps</small></div><button class="sw" id="swSound" role="switch" aria-checked="true" type="button" aria-label="Sound"></button></div>
   <div class="row"><div><span>Relaxed mode</span><small>No hearts. Blocked taps cost nothing.</small></div><button class="sw" id="swRelax" role="switch" aria-checked="false" type="button" aria-label="Relaxed mode"></button></div>
-  <div class="row" style="border:0"><div><span>Privacy</span><small>No ads, no accounts, no tracking. Progress stays on this phone. Version <b id="appVer">30</b></small></div></div>
+  <div class="row" style="border:0"><div><span>Privacy</span><small>No ads, no accounts, no tracking. Progress stays on this phone. Version <b id="appVer">31</b></small></div></div>
   <button class="btn" id="bSetClose" type="button" style="margin-top:12px">Done</button>
   <button class="btn warn" id="bReset" type="button">Reset progress</button>
 </div></div>
@@ -868,7 +893,7 @@ function generate(n, noScramble, salt, opts){
   /* easing helper so effects land when the tile actually arrives */
   function bez(x1,y1,x2,y2){ const B=(t,a,b)=>3*a*t*(1-t)*(1-t)+3*b*t*t*(1-t)+t*t*t; return { y:t=>B(t,y1,y2), x:t=>B(t,x1,x2) }; }
   function timeAt(E, p){ const b=bez(...E); let lo=0,hi=1; for(let i=0;i<30;i++){ const m=(lo+hi)/2; if (b.y(m)<p) lo=m; else hi=m; } return b.x((lo+hi)/2); }
-  const EASE_OUT=[.35,0,.85,.45], EASE_STOP=[.3,.1,.25,1];
+  const EASE_OUT=[.35,0,.85,.45], EASE_STOP=[.2,.2,.55,1];
 
   /* ===== state ===== */
   let mode={kind:'level', spec:{kind:'level'}, moves:0, par:0}, L=null, tiles=new Map(), fixed=new Map(), feats=new Map(), crumbs=new Map(), hearts=3, misses=0, combo=0, size=30, done=false, cx=0, cy=0;
@@ -895,7 +920,7 @@ function generate(n, noScramble, salt, opts){
     const color = DIR_COLORS[d];
     const badge = letter ? '<g transform="translate(19 -25)"><circle r="14" fill="#f3e2c0" stroke="rgba(18,28,34,.35)" stroke-width="2"/><text y="6" text-anchor="middle" font-size="17" font-weight="800" fill="#2b1a00" font-family="system-ui,sans-serif">'+letter.toUpperCase()+'</text></g>' : '';
     const clock = timer!=null ? '<g transform="translate(-19 -25)"><circle r="14" fill="#1b1410" stroke="'+(timer<=1?'#ff6f6f':'#ffb44d')+'" stroke-width="3"/><text y="6" text-anchor="middle" font-size="17" font-weight="900" fill="'+(timer<=1?'#ff8f8f':'#ffd98c')+'" font-family="system-ui,sans-serif">'+timer+'</text></g>' : '';
-    return VB+'<path d="'+FACE+'" transform="translate(0 6)" fill="'+shade(color,-.42)+'"/><path d="'+FACE+'" fill="'+color+'"/><path d="'+FACE+'" fill="url(#gloss)"/>'+
+    return VB+'<path d="'+FACE+'" transform="translate(0 13)" fill="'+shade(color,-.62)+'"/><path d="'+FACE+'" transform="translate(0 9)" fill="'+shade(color,-.48)+'"/><path d="'+FACE+'" transform="translate(0 5)" fill="'+shade(color,-.36)+'"/><path d="'+FACE+'" fill="'+color+'"/><path d="'+FACE+'" fill="url(#gloss)"/>'+
       '<g transform="rotate('+ANG[d]+')" fill="none" stroke="rgba(18,28,34,.8)" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">'+ARROW+'</g>'+badge+clock+'</svg>';
   }
   function crumbleSVG(){
@@ -906,7 +931,7 @@ function generate(n, noScramble, salt, opts){
   function fixedSVG(type, turns, pat, o, reach){
     if (type==='bomb'){
       // a round black charge in a hex cradle, a lit fuse, and the hits it still needs
-      return VB+'<path d="'+FACE+'" transform="translate(0 5)" fill="#14090a"/><path d="'+FACE+'" fill="#3a1d1f" stroke="#e0604f" stroke-width="2.5" stroke-dasharray="6 5"/>'+
+      return VB+'<path d="'+FACE+'" transform="translate(0 10)" fill="#14090a"/><path d="'+FACE+'" fill="#3a1d1f" stroke="#e0604f" stroke-width="2.5" stroke-dasharray="6 5"/>'+
         '<circle cx="0" cy="4" r="25" fill="#16181c" stroke="#5a6068" stroke-width="2"/><circle cx="-8" cy="-5" r="7" fill="rgba(255,255,255,.18)"/>'+
         '<path d="M14 -16Q22 -30 32 -28" fill="none" stroke="#c9a77c" stroke-width="4" stroke-linecap="round"/><g class="spark"><circle cx="33" cy="-29" r="6" fill="#ffd36b"/><circle cx="33" cy="-29" r="3" fill="#fff"/></g>'+
         '<text class="turns" y="13" text-anchor="middle" font-size="24" font-weight="900" fill="#ff8f6b" font-family="system-ui,sans-serif">'+(turns==null?'':turns)+'</text></svg>';
@@ -917,18 +942,18 @@ function generate(n, noScramble, salt, opts){
       const st=6/pat; let arms='';
       for (let i=0;i<pat;i++){ const j=((o - i*st)%6+6)%6; if (reach) arms+='<g transform="rotate('+ANG[j]+')"><path d="M30 0H118" stroke="#7fd3ff" stroke-width="4" stroke-dasharray="7 6" stroke-linecap="round"/><path d="M112 -9L122 0L112 9" fill="none" stroke="#7fd3ff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></g>';
         arms+='<g transform="rotate('+ANG[j]+')"><path d="M12 0H36" stroke="#f0c46a" stroke-width="7" stroke-linecap="round"/><path d="M33 -8L41 0L33 8" fill="none" stroke="#f0c46a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></g>'; }
-      return VB+'<path d="'+FACE+'" transform="translate(0 5)" fill="#1a1208"/><path d="'+FACE+'" fill="#4a3a1e" stroke="#b08a43" stroke-width="2"/>'+
+      return VB+'<path d="'+FACE+'" transform="translate(0 10)" fill="#1a1208"/><path d="'+FACE+'" fill="#4a3a1e" stroke="#b08a43" stroke-width="2"/>'+
         '<g class="arms">'+arms+'<circle r="21" fill="'+(reach?'#2c4f66':'#6b5226')+'" stroke="'+(reach?'#7fd3ff':'#f0c46a')+'" stroke-width="3"/><path d="M-8 -16A18 18 0 0 1 16 -8" fill="none" stroke="#ffe3a3" stroke-width="3" stroke-linecap="round"/><path d="M11 -13L16 -8L10 -4" fill="none" stroke="#ffe3a3" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g>'+
         '<text class="turns" y="9" text-anchor="middle" font-size="23" font-weight="800" fill="'+(turns>0?'#fff':'#ff8f8f')+'" font-family="system-ui,sans-serif">'+(turns==null?'':turns)+'</text></svg>';
     }
-    if (type==='wall') return VB+'<path d="'+FACE+'" transform="translate(0 5)" fill="#1e1406"/><path d="'+FACE+'" fill="#4a3415" stroke="#ffb44d" stroke-width="3"/><g stroke="#ffb44d" stroke-width="6" stroke-linecap="round"><path d="M-18 -30V30M0 -36V36M18 -30V30"/></g><path d="M-30 -8H30" stroke="#ffb44d" stroke-width="5" stroke-linecap="round"/></svg>';
-    if (type==='magnet') return VB+'<path d="'+FACE+'" transform="translate(0 5)" fill="#170a0c"/><path d="'+FACE+'" fill="#3b2228" stroke="#b46a74" stroke-width="2"/><circle r="38" fill="none" stroke="#ff7a8a" stroke-opacity=".25" stroke-width="2" stroke-dasharray="3 6"/>'+
+    if (type==='wall') return VB+'<path d="'+FACE+'" transform="translate(0 10)" fill="#1e1406"/><path d="'+FACE+'" fill="#4a3415" stroke="#ffb44d" stroke-width="3"/><g stroke="#ffb44d" stroke-width="6" stroke-linecap="round"><path d="M-18 -30V30M0 -36V36M18 -30V30"/></g><path d="M-30 -8H30" stroke="#ffb44d" stroke-width="5" stroke-linecap="round"/></svg>';
+    if (type==='magnet') return VB+'<path d="'+FACE+'" transform="translate(0 10)" fill="#170a0c"/><path d="'+FACE+'" fill="#3b2228" stroke="#b46a74" stroke-width="2"/><circle r="38" fill="none" stroke="#ff7a8a" stroke-opacity=".25" stroke-width="2" stroke-dasharray="3 6"/>'+
       '<path d="M-17 -18V4A17 17 0 0 0 17 4V-18" fill="none" stroke="#e5484d" stroke-width="13"/><path d="M-17 -26V-16M17 -26V-16" stroke="#dfe6ea" stroke-width="13"/></svg>';
-    if (type==='stone') return VB+'<path d="'+FACE+'" transform="translate(0 5)" fill="#0a171c"/><path d="'+FACE+'" fill="#3d5a62"/><path d="'+FACE+'" fill="url(#gloss)"/><g fill="#2c464d"><circle cx="-12" cy="-10" r="5"/><circle cx="13" cy="4" r="7"/><circle cx="-6" cy="16" r="4"/></g></svg>';
-    if (type==='glass') return VB+'<path d="'+FACE+'" transform="translate(0 5)" fill="#9fe3f0" fill-opacity=".18"/><path d="'+FACE+'" fill="#bdeef7" fill-opacity=".38" stroke="#dff7fc" stroke-width="3.5"/><path d="'+FACE+'" fill="url(#gloss)"/>'+
+    if (type==='stone') return VB+'<path d="'+FACE+'" transform="translate(0 10)" fill="#0a171c"/><path d="'+FACE+'" fill="#3d5a62"/><path d="'+FACE+'" fill="url(#gloss)"/><g fill="#2c464d"><circle cx="-12" cy="-10" r="5"/><circle cx="13" cy="4" r="7"/><circle cx="-6" cy="16" r="4"/></g></svg>';
+    if (type==='glass') return VB+'<path d="'+FACE+'" transform="translate(0 10)" fill="#9fe3f0" fill-opacity=".18"/><path d="'+FACE+'" fill="#bdeef7" fill-opacity=".38" stroke="#dff7fc" stroke-width="3.5"/><path d="'+FACE+'" fill="url(#gloss)"/>'+
       '<path d="M-6 -44L-2 -18L-20 -6L-38 -12M-2 -18L16 -10L34 -22M16 -10L12 12L30 26M12 12L-10 18L-14 42M-10 18L-36 14" fill="none" stroke="rgba(255,255,255,.75)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
     // rotator: steel plate, a knob that turns, and the number of turns left in the middle
-    return VB+'<path d="'+FACE+'" transform="translate(0 5)" fill="#081418"/><path d="'+FACE+'" fill="#26434b" stroke="#6f949b" stroke-width="2"/>'+
+    return VB+'<path d="'+FACE+'" transform="translate(0 10)" fill="#081418"/><path d="'+FACE+'" fill="#26434b" stroke="#6f949b" stroke-width="2"/>'+
       '<g class="knob"><circle r="27" fill="#3a5d66" stroke="#9cc2c8" stroke-width="3"/><path d="M-6 -21A21 21 0 1 1 -20 6" fill="none" stroke="#e9f2f0" stroke-width="4" stroke-linecap="round"/><path d="M-26 0L-20 7L-13 1" fill="none" stroke="#e9f2f0" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></g>'+
       '<text class="turns" y="9" text-anchor="middle" font-size="25" font-weight="800" fill="'+(turns>0?'#fff':'#ff8f8f')+'" font-family="system-ui,sans-serif">'+(turns==null?'':turns)+'</text></svg>';
   }
@@ -1352,7 +1377,8 @@ function generate(n, noScramble, salt, opts){
     if (res.end==='exit'){
       combo++; sfx.pop(combo);
       // slide to the board's edge, then tip over it and drop out of sight
-      const edge = Math.max(0, dist - step*.45), travel = 170 + edge/1.15, fall = 620, dur = travel + fall, fr = travel/dur, total = edge || 1;
+      const edge = Math.max(0, dist - step*.45), travel = 170 + edge/1.15, fall = 300, dur = travel + fall, fr = travel/dur, total = edge || 1;
+      const vOut = Math.max(edge,step)/travel, glide = Math.min(step*2.6, vOut*fall/2);   // px per ms at the edge; it decelerates to a stop as it drops
       const ex=end.x-ux*step*.45, ey=end.y-uy*step*.45;
       const kf = nodes.filter(nd=>nd.dist<=edge).map(nd=>({transform:tf(nd.x,nd.y,nd.rot,nd.s), opacity:nd.o??1, offset:nd.dist/total*fr}));
       kf.push({transform:tf(ex, ey, end.rot), opacity:1, offset:fr});
@@ -1360,7 +1386,7 @@ function generate(n, noScramble, salt, opts){
       // over the edge: it tips and drops away from you, so it shrinks and darkens as it falls below the board
       const spin = (ux>=0?1:-1)*25;
       kf.forEach(k=>k.filter='brightness(1)');
-      for (let i=1;i<=8;i++){ const f=i/8, e=f*f; kf.push({transform:tf(ex+ux*step*(.35+.25*f)*f, ey+uy*step*(.35+.25*f)*f, end.rot+spin*f, 1-.7*e), opacity:i===8?0:1-.3*e, filter:'brightness('+(1-.7*e).toFixed(2)+')', offset:fr+(1-fr)*f}); }
+      for (let i=1;i<=8;i++){ const f=i/8, e=f*f, g=glide*(2*f-f*f); kf.push({transform:tf(ex+ux*g, ey+uy*g, end.rot+spin*f, 1-.7*e), opacity:i===8?0:1-.3*e, filter:'brightness('+(1-.7*e).toFixed(2)+')', offset:fr+(1-fr)*f}); }
       inner.animate(kf,{duration:dur, easing:'linear', fill:'forwards'}).onfinish = () => t.el.remove();
       portalFx(res, nodes, t, d=>Math.min(d,edge)/total*travel);
       const edgeNodes = nodes.filter(nd=>nd.dist<=edge).concat([{x:ex,y:ey,rot:end.rot,dist:edge}]);
@@ -1388,9 +1414,9 @@ function generate(n, noScramble, salt, opts){
         smoke(px2,py2,travel-20,DIR_COLORS[t.d]);
         sfx.pit(travel/1000*.9);
       }
-      inner.animate(kf,{duration:dur, easing:'cubic-bezier(.4,0,.6,1)', fill:'forwards'}).onfinish = () => t.el.remove();
+      inner.animate(kf,{duration:dur, easing:'linear', fill:'forwards'}).onfinish = () => t.el.remove();
       portalFx(res, nodes, t, d=>dist? d/dist*travel : 0);
-      makeChip(t).animate(rollKF(nodes, nd=>dist? nd.dist/dist*fr : 0, step), {duration:dur, easing:'cubic-bezier(.4,0,.6,1)', fill:'forwards'});
+      makeChip(t).animate(rollKF(nodes, nd=>dist? nd.dist/dist*fr : 0, step), {duration:dur, easing:'linear', fill:'forwards'});
       turnSounds(dist,travel,null);
       ck_breaks.forEach(b=>breakCrumble(b.ck, (dist? b.at/dist : 0)*travel+40));
     } else if (res.end==='bomb'){
@@ -1398,9 +1424,9 @@ function generate(n, noScramble, salt, opts){
       const travel = 160 + dist/1.3, dur = travel + 260, fr = travel/dur, [bq,br]=res.at, [bx,by]=pxOf(bq,br), [sx,sy]=pxOf(t.q,t.r);
       const kf = nodes.map(nd=>({transform:tf(nd.x,nd.y,nd.rot,nd.s), opacity:nd.o??1, offset:dist? nd.dist/dist*fr : 0}));
       kf.push({transform:tf(bx-sx,by-sy,end.rot,.25), opacity:0, offset:1});
-      inner.animate(kf,{duration:dur, easing:'cubic-bezier(.4,0,.6,1)', fill:'forwards'}).onfinish = () => t.el.remove();
+      inner.animate(kf,{duration:dur, easing:'linear', fill:'forwards'}).onfinish = () => t.el.remove();
       portalFx(res, nodes, t, d=>dist? d/dist*travel : 0);
-      makeChip(t).animate(rollKF(nodes, nd=>dist? nd.dist/dist*fr : 0, step), {duration:dur, easing:'cubic-bezier(.4,0,.6,1)', fill:'forwards'});
+      makeChip(t).animate(rollKF(nodes, nd=>dist? nd.dist/dist*fr : 0, step), {duration:dur, easing:'linear', fill:'forwards'});
       turnSounds(dist,travel,null);
       ck_breaks.forEach(b=>breakCrumble(b.ck, (dist? b.at/dist : 0)*travel+40));
       if (t.letter) setTimeout(()=>toast('The bomb swallowed the '+t.letter.toUpperCase()+'.'), travel);
@@ -1531,6 +1557,7 @@ function generate(n, noScramble, salt, opts){
   /* press and hold: show the route the tile would take, ignoring other tiles */
   // a run that leaves the board through a gap falls into it like a hole
   function gapify(res){
+    return res;   // gray empty space is outside the board: a tile leaves through it like any edge (and keeps its letter). Only black holes swallow tiles.
     if (res.end!=='exit' || !L || !L.gaps) return res;
     const e=res.pts[res.pts.length-1]; if (!L.gaps.has(key(e[0],e[1]))) return res;
     return Object.assign(res, {end:'pit', fall:'hole', at:[e[0],e[1]], gap:true});
@@ -2083,7 +2110,12 @@ function generate(n, noScramble, salt, opts){
     $('wFound').innerHTML = W.found.map(f=>'<span>'+f.w+' <b>'+f.s+'</b></span>').join('');
     $('wGoal').textContent = W.goal ? W.goal() : '';
     const sc=$('wSecret'); sc.hidden=!W.secret;
-    const hb=$('wHint'), hn=save.hints||0, op=(W.clues||[]).some(c=>W.secret && !W.secret.got.includes(c.w)); hb.hidden=!W.secret || W.secret.got.length>=3; hb.className='whint'+(hn||op?'':' none'); hb.textContent=op?'Another clue (free)':'Word hint ('+hn+')'; if (W.secret) showClues();
+    const hb=$('wHint'); hb.hidden=!W.secret || W.secret.got.length>=3 || !W.secret.words.some(w=>WORD_DEFS[w]);
+    if (W.secret){ const hn=save.hints||0;
+      hb.innerHTML='<span>Clues ('+hn+' hint'+(hn===1?'':'s')+')</span>'+W.secret.words.map((w,i)=>{ const c=(W.clues||[]).find(x=>x.w===w), got=W.secret.got.includes(w), nd=(WORD_DEFS[w]||[]).length;
+        const lab = got ? '\u2713 '+w.toUpperCase() : !nd ? 'Word '+(i+1)+': no clue' : c ? (c.n<nd ? 'Word '+(i+1)+': next clue' : 'Word '+(i+1)+': all clues') : 'Word '+(i+1)+' \u00b7 '+w.length;
+        return '<button type="button" data-sw="'+i+'" class="'+(got?'got':c?'open':hn?'':'none')+'"'+(got||!nd?' disabled':'')+'>'+lab+'</button>'; }).join('');
+      showClues(); }
     if (W.secret) sc.innerHTML='<span>Secret words</span>'+W.secret.words.map((w,i)=>'<i class="'+(i<W.secret.got.length?'on':'')+'"></i>').join('')+(W.all?'<span>\u00b7 all words '+W.allGot+'/'+W.all.size+'</span>':'');
     $('wFound').querySelectorAll('span').forEach((el,i)=>{ if (W.secret && W.secret.got.includes(W.found[i].w)) el.classList.add('sec'); });
   }
@@ -2126,28 +2158,38 @@ function generate(n, noScramble, salt, opts){
     if (W) renderWords();
   }
   // a hint describes one unfound secret word by its meaning, never by its letters
-  $('wHint').onclick = ()=>{
-    if (!W || !W.secret) return;
-    const open=(W.clues||[]).filter(c=>!W.secret.got.includes(c.w));
-    const more=open.find(c=>c.n<(WORD_DEFS[c.w]||[]).length);
-    if (open.length && !more){ toast('That\u2019s every clue for this word. Keep trying, or play the other letters.'); return; }
-    if (more){ more.n++; }
-    else {
-      if (!(save.hints>0)){ toast('No word hints yet. Clear a level on target and pick a hint as your prize.'); return; }
-      const left=W.secret.words.filter(w=>!W.secret.got.includes(w) && WORD_DEFS[w]);
-      if (!left.length){ toast('No clue available for the secret words left.'); return; }
-      save.hints--; persist(); W.clues.push({w:left.sort((a,b)=>wordScore(b)-wordScore(a))[0], n:1});
-    }
-    showClues(); renderWords(); tone(880,1320,.12,'triangle',.06);
+  // clues for any secret word you pick: the first clue on a word uses a hint, more clues for it are free
+  $('wHint').onclick = e=>{
+    const b=e.target.closest('[data-sw]'); if (!b || !W || !W.secret) return;
+    const w=W.secret.words[+b.dataset.sw]; if (W.secret.got.includes(w) || !WORD_DEFS[w]) return;
+    let c=W.clues.find(x=>x.w===w);
+    if (c){ if (c.n>=WORD_DEFS[w].length){ toast('That\u2019s every clue for this word.'); return; } c.n++; }
+    else { if (!(save.hints>0)){ toast('No word hints left. Clear a level on target and pick a hint as your prize.'); return; }
+      save.hints--; persist(); W.clues.push(c={w, n:1}); }
+    W.lastClue=w; renderWords(); tone(880,1320,.12,'triangle',.06);
     setTimeout(()=>{ try{ $('wClue').scrollIntoView({block:'nearest',behavior:'smooth'}); }catch(e){} }, 50);
   };
   function showClues(){
     const c=$('wClue'), cl=(W.clues||[]).filter(x=>!W.secret.got.includes(x.w)); c.hidden=!cl.length;
-    c.innerHTML=cl.map(x=>'<div class="cw"><b>Secret word, '+x.w.length+' letters</b>'+WORD_DEFS[x.w].slice(0,x.n).map((t,i)=>'<p><i>'+(i+1)+'</i>'+t.replace(/</g,'&lt;')+'</p>').join('')+(x.n<WORD_DEFS[x.w].length?'<small>Tap \u201cAnother clue\u201d for an easier one ('+(WORD_DEFS[x.w].length-x.n)+' left).</small>':'')+'</div>').join('');
+    c.innerHTML=cl.map(x=>'<div class="cw"><b>Word '+(W.secret.words.indexOf(x.w)+1)+', '+x.w.length+' letters</b>'+WORD_DEFS[x.w].slice(0,x.n).map((t,i)=>'<p><i>'+(i+1)+'</i>'+t.replace(/</g,'&lt;')+'</p>').join('')+(x.n<WORD_DEFS[x.w].length?'<small>Tap \u201cWord '+(W.secret.words.indexOf(x.w)+1)+': next clue\u201d for an easier one ('+(WORD_DEFS[x.w].length-x.n)+' left).</small>':'')+'</div>').join('');
   }
-  $('wDone').onclick = ()=>{ hide('vWord'); const end=W.onDone, prize=W.secret && W.secret.got.length===3, all=W.all && W.all.size && W.allGot===W.all.size; W=null;
+  $('wDone').onclick = ()=>{ hide('vWord'); const W1=W, end=W.onDone, prize=W.secret && W.secret.got.length===3, all=W.all && W.all.size && W.allGot===W.all.size; W=null;
     const fin=()=>{ if (all) allPrize(()=>{ if (end) end(); }); else if (end) end(); };
-    if (prize) secretPrize(fin); else fin(); };
+    const go=()=>{ if (prize) secretPrize(fin); else fin(); };
+    if (W1.secret || W1.all) wordSummary(W1, go); else go(); };
+  // after a round: the secret words with their meanings, then every word the letters made, yours highlighted
+  function wordSummary(w0, then){
+    const found=new Set(w0.found.map(f=>f.w)), esc=t=>String(t).replace(/</g,'&lt;');
+    const sec=w0.secret ? w0.secret.words.map(w=>'<div class="sumw'+(found.has(w)?' got':'')+'"><b>'+w.toUpperCase()+'</b>'+(found.has(w)?' <em>found</em>':' <em>missed</em>')+'<p>'+esc((WORD_DEFS[w]||['A common word.'])[0])+'</p></div>').join('') : '';
+    const all=[...(w0.all||[])].sort((a,b)=>b.length-a.length || a.localeCompare(b));
+    const extra=w0.found.map(f=>f.w).filter(w=>!(w0.all||new Set()).has(w));
+    $('sumSub').textContent='You found '+all.filter(w=>found.has(w)).length+' of '+all.length+' common words'+(extra.length?' (plus '+extra.length+' rarer one'+(extra.length>1?'s':'')+')':'')+'.';
+    $('sumSec').innerHTML=sec; $('sumSec').hidden=!sec;
+    $('sumAll').innerHTML=all.map(w=>'<span class="'+(found.has(w)?'f':'')+'">'+w.toUpperCase()+'</span>').join('')+extra.map(w=>'<span class="f">'+w.toUpperCase()+'</span>').join('');
+    sumThen=then; show('vWordSum');
+  }
+  let sumThen=null;
+  $('bSumOk').onclick=()=>{ hide('vWordSum'); const t=sumThen; sumThen=null; if (t) t(); };
   // the rare prize: always a Hammer (smashes a stone), plus two more tools
   // finding every common word a set makes pays three puzzle tools
   function allPrize(then){
