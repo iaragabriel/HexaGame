@@ -486,7 +486,7 @@ button:focus-visible{outline:2px solid var(--honey);outline-offset:3px;border-ra
   <h2>Settings</h2>
   <div class="row"><div><span>Sound</span><small>Soft pops and taps</small></div><button class="sw" id="swSound" role="switch" aria-checked="true" type="button" aria-label="Sound"></button></div>
   <div class="row"><div><span>Relaxed mode</span><small>No hearts. Blocked taps cost nothing.</small></div><button class="sw" id="swRelax" role="switch" aria-checked="false" type="button" aria-label="Relaxed mode"></button></div>
-  <div class="row" style="border:0"><div><span>Privacy</span><small>No ads, no accounts, no tracking. Progress stays on this phone. Version <b id="appVer">31</b></small></div></div>
+  <div class="row" style="border:0"><div><span>Privacy</span><small>No ads, no accounts, no tracking. Progress stays on this phone. Version <b id="appVer">32</b></small></div></div>
   <button class="btn" id="bSetClose" type="button" style="margin-top:12px">Done</button>
   <button class="btn warn" id="bReset" type="button">Reset progress</button>
 </div></div>
@@ -585,6 +585,7 @@ function params(n){
   P.reach = pick.includes('carousels') && rng()<.6;
   P.deep = n%3===1;   // every third level is a deep one: long chains you have to plan
   P.bomb = n>=31 && n%6===1;
+  if (n>=34 && n%6===4){ P.bomb = true; P.det = true; }   // detonator: a one-hit bomb that only a tile bent in by a turn pad can reach
   if (isGateLevel(n)){ P.rotators = Math.max(P.rotators, 3); P.carousels = Math.max(P.carousels, 1); P.bomb = false; }   // gate levels: rotators turn tiles toward the wrong gates, so the colors matter   // half the deep levels: a locked cluster that only a bomb can clear   // a long-reach carousel shows up on some carousel levels
   return P;
 }
@@ -712,7 +713,9 @@ function generate(n, noScramble, salt, opts){
         if (ring.some(x=>!shape.has(x) || stones.includes(x) || rotators.includes(x) || carUsed.has(x) || nearRot.has(x) || feats.has(x))) continue;
         const o=Math.floor(rng()*6), at=j=>DIRS[((o+j)%6+6)%6], dirTo=(j1,j2)=>{ const [a1,b1]=at(j1),[a2,b2]=at(j2); return DIRS.findIndex(([x,y])=>x===a2-a1&&y===b2-b1); };
         for (const [j1,j2] of [[0,1],[3,4]]){ lockT.push({q:q+at(j1)[0], r:r+at(j1)[1], d:dirTo(j1,j2)}); lockT.push({q:q+at(j2)[0], r:r+at(j2)[1], d:dirTo(j2,j1)}); }
-        bomb=[q,r]; for (let i=pool.length-1;i>=0;i--) if (pool[i]===k || lockT.some(t=>key(t.q,t.r)===pool[i])) pool.splice(i,1);
+        bomb=[q,r]; const lanes=[];
+        if (P.det) [2,5].forEach(j=>{ const lk=key(q+at(j)[0], r+at(j)[1]); feats.set(lk,{t:'arrow', d:((o+j+3)%6)}); lanes.push(lk); });
+        for (let i=pool.length-1;i>=0;i--) if (pool[i]===k || lanes.includes(pool[i]) || lockT.some(t=>key(t.q,t.r)===pool[i])) pool.splice(i,1);
         break;
       }
     }
@@ -725,7 +728,7 @@ function generate(n, noScramble, salt, opts){
       const occ = new Set([...solidBase, ...lockT.map(t=>key(t.q,t.r))]);
       const bombK = bomb && key(...bomb);
       const cellAt = (x,y) => { const k=key(x,y); return k===bombK ? 4 : occ.has(k) ? 1 : 0; };
-      const tiles = lockT.map((t,i)=>({...t, id:i, lock:1})), dirAt = new Map(), used=[0,0,0,0,0,0];
+      const tiles = lockT.map((t,i)=>({...t, id:i, lock:1})), dirAt = new Map(), used=[0,0,0,0,0,0]; let detFed=false;
       // Reverse construction: each new tile's route must be clear of everything placed before it.
       // deep levels: each next tile goes where it blocks the most routes already laid, so removing them takes a long chain of thought
       const order = shuffle(cells.slice(), rng), cover = new Map();
@@ -738,7 +741,7 @@ function generate(n, noScramble, salt, opts){
         for (let d=0; d<6; d++){
           const t=trace(q,r,d,shape,cellAt,featAt,true);
           if (t.end==='exit' || t.end==='pit') cand.push({d, deps:t.cells + 2*t.touched.length});
-          else if (t.end==='bomb') cand.push({d, deps:t.cells + 2*t.touched.length + 10});
+          else if (t.end==='bomb' && !(P.det && (detFed || t.pts.every(pp=>pp[2]===d)))) cand.push({d, deps:t.cells + 2*t.touched.length + (P.det?40:10)});   // a detonator only takes a tile that was turned on the way
           // aimed at an obstacle, but a crumble tile lies in between: once it breaks, the tile drops in the hole instead
           else if (t.end==='blocked' && t.touched.some(k=>feats.get(k).t==='crumble')) cand.push({d, deps:t.cells + 2*t.touched.length + (t.at && solidBase.has(key(...t.at)) ? 14 : 6)});
         }
@@ -752,13 +755,14 @@ function generate(n, noScramble, salt, opts){
         let pick;
         if (rng()<p.bias){ const m=Math.max(...cand.map(c=>c.deps)); const top=cand.filter(c=>c.deps===m); pick=top[Math.floor(rng()*top.length)]; }
         else pick = cand[Math.floor(rng()*cand.length)];
+        if (P.det && bomb && trace(q,r,pick.d,shape,cellAt,featAt,true).end==='bomb') detFed=true;
         occ.add(key(q,r)); tiles.push({q,r,d:pick.d,id:tiles.length}); dirAt.set(key(q,r),pick.d); used[pick.d]++;
         if (P.deep) routeCells(trace(q,r,pick.d,shape,cellAt,featAt,true)).forEach(c=>cover.set(c,(cover.get(c)||0)+1));
       }
       const B = {R:shape, tiles, stones:stones.map(unkey), rotators:rotators.map(unkey), cars:cars.map(c=>[c[0],c[1]]), carDefs:cars, feats:[...feats].map(([k,f])=>[...unkey(k),f])};
       if (bomb){   // the bomb needs as many hits as the board can feed it, up to three
         const probe = solve({...B, bombs:[[...bomb, 99]]}); if (!probe.hits) continue;
-        B.bombs = [[...bomb, Math.min(3, probe.hits)]];
+        B.bombs = [[...bomb, P.det ? 1 : Math.min(3, probe.hits)].concat(P.det?[1]:[])];
       }
       const s = solve(B);
       if (!s.ok) continue;
@@ -767,7 +771,7 @@ function generate(n, noScramble, salt, opts){
       const rotUse = rotators.reduce((acc,k)=>{const [q,r]=unkey(k); return acc + DIRS.filter(([x,y])=>tiles.some(t=>t.q===q+x&&t.r===r+y)).length;},0);
       const allUsed = featUsed === fkeys.length;
       const carUse = cars.reduce((acc,[q,r,pt,o])=>acc + carCells(q,r,pt,o).filter(([x,y])=>tiles.some(t=>t.q===x&&t.r===y)).length,0);
-      const score = tiles.length + 4*featUsed + rotUse + 2*carUse + (allUsed?30:0) + (layout>=8?-50:0);
+      const score = tiles.length + 4*featUsed + rotUse + 2*carUse + (allUsed?30:0) + (layout>=8?-50:0) + (B.bombs && !P.legacy ? 60 : 0);
       if (!best || score>best.score) best = {...B, score, allUsed, taps:s.moves};
     }
     if (best && best.allUsed && layout>=1) break;
@@ -995,6 +999,7 @@ function generate(n, noScramble, salt, opts){
     gates:{title:'Gate level', text:'Every side of the board has a colored gate, and it only lets out tiles of that color. Any other tile bounces back and costs a heart. Some tiles start out facing the wrong gate: turn them with a rotator or carousel first. Gate levels pay double honey and prize points.', art:()=>ART(FEAT_SVG.gate(0))},
     carousels:{title:'Carousels', text:'A carousel carries tiles around itself. Each tap moves every tile on its claws one step clockwise, turning them with it. Two claws swap tiles, three cycle them, six turn the whole ring. The number is how many turns it has left. When it runs out, the carousel sinks into the floor and its cell opens up.', art:()=>ART(strip(fixedSVG('car',3,3,0)))},
     bomb:{title:'Bomb', text:'Some tiles are locked in pairs that point at each other and can never move. Slide tiles into the bomb: each one is swallowed and lowers its count. When the count hits zero it blows up and clears all six cells around it.', art:()=>ART(strip(fixedSVG('bomb',3)))},
+    det:{title:'Detonator', text:'A detonator goes off with a single hit, and the blast clears the locked tiles around it. But no tile can reach it in a straight line: you have to bend one in. Send a tile across one of the arrow pads next to it, from the side, and the pad turns it into the detonator.', art:()=>ART(strip(fixedSVG('bomb',1)))},
     reach:{title:'Long-reach carousel', text:'This carousel has blue telescoping arms. Tap it to turn the tiles right next to it, like any carousel. Press and hold it to reach one cell further and turn the outer tiles instead. Both use the same turn count.', art:()=>'<svg viewBox="-130 -130 260 260">'+strip(fixedSVG('car',3,3,0,true)).replace(/^<svg[^>]*>/,'').replace(/<\/svg>$/,'')+'</svg>'},
     rotators:{title:'Rotators', text:'Tap a rotator to turn every tile touching it one notch clockwise. The number in the middle is how many turns it has left. When it runs out, the rotator sinks into the floor and its cell opens up.', art:()=>ART(strip(fixedSVG('rot',3)))},
   };
@@ -1002,8 +1007,8 @@ function generate(n, noScramble, salt, opts){
     // introduce each mechanic the first time a level actually contains it
     const ft = new Set([...feats.values()].map(f=>f.t)), fx = new Set([...fixed.values()].map(f=>f.type));
     const has = {stones:fx.has('stone'), rotators:fx.has('rot'), carousels:fx.has('car'), arrows:ft.has('arrow'), pits:ft.has('pit'), holes:ft.has('hole'), crumble:ft.has('crumble'), docks:ft.has('dock'), portals:ft.has('portal'), gates:ft.has('gate')};
-    has.reach = [...fixed.values()].some(f=>f.reach); has.bomb = fx.has('bomb');
-    for (const m of Object.keys(MECH).concat(['gates','reach','bomb'])){
+    has.reach = [...fixed.values()].some(f=>f.reach); has.bomb = fx.has('bomb'); has.det = [...fixed.values()].some(f=>f.det);
+    for (const m of Object.keys(MECH).concat(['gates','reach','det','bomb'])){
       if ((m in has ? has[m] : n===MECH[m]) && !save.seen[m]){
         const I=INTROS[m]; $('introTitle').textContent=I.title; $('introText').textContent=I.text; $('introArt').innerHTML=I.art();
         save.seen[m]=1; persist(); show('vIntro'); return;
@@ -1116,7 +1121,7 @@ function generate(n, noScramble, salt, opts){
     for (const t of g.tiles){ const tt={q:t.q,r:t.r,d:t.d,id:t.id,lock:t.lock,letter:t.letter,timer:t.timer}; tt.el=makeTile(tt); tiles.set(key(t.q,t.r), tt); }
     const addFixed=(list,type)=>list.forEach(([q,r])=>{ const el=document.createElement('div'); el.className='tile fixed '+type; el.innerHTML='<div class="in">'+fixedSVG(type)+'</div>'; $('tiles').appendChild(el); fixed.set(key(q,r),{q,r,type,el}); });
     addFixed(g.stones,'stone'); addFixed(g.walls||[],'wall'); addFixed(g.magnets||[],'magnet'); (g.walls||[]).forEach(([q,r,id])=>{ fixed.get(key(q,r)).wid=id; }); addFixed(g.rotators,'rot'); addFixed(g.carousels||[],'car'); addFixed(g.bombs||[],'bomb');
-    (g.bombs||[]).forEach(([q,r,h])=>{ const f=fixed.get(key(q,r)); f.hits=h; f.el.firstChild.innerHTML=fixedSVG('bomb',h); });
+    (g.bombs||[]).forEach(([q,r,h,det])=>{ const f=fixed.get(key(q,r)); f.hits=h; f.det=!!det; f.el.firstChild.innerHTML=fixedSVG('bomb',h); });
     (g.carousels||[]).forEach(([q,r,pat,o,n,reach])=>{ const f=fixed.get(key(q,r)); Object.assign(f,{pat,o,turns:n,reach:!!reach}); f.el.firstChild.innerHTML=fixedSVG('car',n,pat,o,!!reach); if (reach){ f.el.classList.add('reach'); $('tiles').prepend(f.el); } });
     g.rotators.forEach(([q,r,n])=>{ const f=fixed.get(key(q,r)); f.turns=n; f.el.firstChild.innerHTML=fixedSVG('rot',n); });
     crumbs = new Map();
