@@ -57,6 +57,10 @@ button:focus-visible{outline:2px solid var(--honey);outline-offset:3px;border-ra
 
 .stage{position:relative;display:flex;align-items:center;justify-content:center;min-height:0;touch-action:none}
 .board{position:relative}
+.stage{overflow:hidden}
+.pbar,.tip,.tray,.armed,.ttray{z-index:8}
+.zoomfit{position:absolute;right:8px;top:30px;z-index:9;width:40px;height:40px;border-radius:12px;background:rgba(20,30,36,.85);border:1px solid var(--line);display:flex;align-items:center;justify-content:center}
+.zoomfit svg{width:22px;height:22px;fill:none;stroke:var(--text);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .board.shake{animation:shake .38s}
 .sockets{position:absolute;inset:0;overflow:visible;pointer-events:none}
 .sockets path{fill:rgba(200,230,232,.3);stroke:rgba(230,245,246,.45);stroke-width:2}
@@ -366,6 +370,7 @@ button:focus-visible{outline:2px solid var(--honey);outline-offset:3px;border-ra
       <div class="tiles" id="tiles"></div>
     </div>
     <p class="tip" id="tip"></p>
+    <button class="zoomfit" id="zoomFit" type="button" hidden aria-label="Show the whole board"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
     <div class="tray" id="tray" hidden></div>
     <div class="spellnote" id="spellNote"></div>
     <button class="armed" id="armed" type="button" hidden></button>
@@ -486,7 +491,7 @@ button:focus-visible{outline:2px solid var(--honey);outline-offset:3px;border-ra
   <h2>Settings</h2>
   <div class="row"><div><span>Sound</span><small>Soft pops and taps</small></div><button class="sw" id="swSound" role="switch" aria-checked="true" type="button" aria-label="Sound"></button></div>
   <div class="row"><div><span>Relaxed mode</span><small>No hearts. Blocked taps cost nothing.</small></div><button class="sw" id="swRelax" role="switch" aria-checked="false" type="button" aria-label="Relaxed mode"></button></div>
-  <div class="row" style="border:0"><div><span>Privacy</span><small>No ads, no accounts, no tracking. Progress stays on this phone. Version <b id="appVer">33</b></small></div></div>
+  <div class="row" style="border:0"><div><span>Privacy</span><small>No ads, no accounts, no tracking. Progress stays on this phone. Version <b id="appVer">34</b></small></div></div>
   <button class="btn" id="bSetClose" type="button" style="margin-top:12px">Done</button>
   <button class="btn warn" id="bReset" type="button">Reset progress</button>
 </div></div>
@@ -509,7 +514,7 @@ const MECH = {stones:8, arrows:10, rotators:12, pits:14, holes:16, crumble:18, c
    pattern 2 = swap across it, 3 = every other neighbor, 6 = the whole ring. Cells listed in clockwise order. */
 const carCells = (q,r,p,o,ring=1) => { const st=6/p, out=[]; for (let i=0;i<p;i++){ const j=((o - i*st)%6+6)%6; out.push([q+DIRS[j][0]*ring, r+DIRS[j][1]*ring]); } return out; };
 // gate levels: harder special boards with colored exit gates on the rim, worth double rewards
-const isGateLevel = n => n>=34 && n%10===4;
+const isGateLevel = n => n===44;   // color gates now live only on the level-44 showcase (Iara: they were rarely an obstacle)
 /* Showcase boards, found offline by exact search (exact.js / showsearch.js). opt is the proven minimum number of moves.
    They depend on generate() staying the same: re-run the search after changing the generator. */
 /* Lab: hand-made demo boards for mechanics on trial */
@@ -577,15 +582,23 @@ function params(n){
   const rng = mulberry32((Math.imul(n, 2654435761) ^ 0x7A3D) >>> 0); rng(); rng();
   const k = n%10===0 ? 3 : 2;
   const pick = [lap[i], lap[(i+3)%8], lap[(i+5)%8]].slice(0, k);
-  THEME_MECHS.forEach(m=>{ P[m] = pick.includes(m) ? Math.min(Math.max(P[m],1), THEME_MAX[m] + (k===1 && m!=='pits' && m!=='holes' ? 1 : 0)) : 0; });
-  P.stones = P.R>=5 ? 6 : P.R>=4 ? 5 : 4;
+  // boards grow with the level: one ring larger every 40 or so levels, and every 5th level a ring smaller for a breather
+  if (n>=40){ P.R = n<70 ? 5 : n<110 ? 6 : n<150 ? 7 : 8; if (n%5===0) P.R--; }
+  const grow = {4:1, 5:1, 6:1.5, 7:2, 8:2.5}[P.R] || 1;
+  THEME_MECHS.forEach(m=>{ P[m] = pick.includes(m) ? Math.round(grow * Math.min(Math.max(P[m],1), THEME_MAX[m] + (k===1 && m!=='pits' && m!=='holes' ? 1 : 0))) : 0; });
+  // hazards stay rare on small boards: one pit or hole at most up to radius 4, two crumble tiles
+  if (P.R<=4){ if (P.pits && P.holes) P.holes=0; P.pits=Math.min(P.pits,1); P.holes=Math.min(P.holes,1); P.crumble=Math.min(P.crumble,2); }
+  else if (P.R<=6){ P.pits=Math.min(P.pits,1); P.holes=Math.min(P.holes,1); }
+  else { P.pits=Math.min(P.pits,2); P.holes=Math.min(P.holes,2); }
+  P.stones = {3:4, 4:5, 5:6, 6:8, 7:10, 8:12}[P.R] || 6;
   P.bias = Math.min(.95, P.bias + .1);
   P.theme = pick;
   if (!pick.includes('arrows') && n%2===0) P.arrows = 1;   // arrow pads stay familiar between arrow-themed levels
   P.reach = pick.includes('carousels') && rng()<.6;
   P.deep = n%3===1;   // every third level is a deep one: long chains you have to plan
   P.bomb = n>=31 && n%6===1;
-  if (n>=34 && n%6===4){ P.bomb = true; P.det = true; }   // detonator: a one-hit bomb that only a tile bent in by a turn pad can reach
+  if (n>=34 && n%6===4){ P.bomb = true; P.det = true; }
+  if (P.R<=4){ P.bomb = false; P.det = false; }   // no blasts on small boards   // detonator: a one-hit bomb that only a tile bent in by a turn pad can reach
   if (isGateLevel(n)){ P.rotators = Math.max(P.rotators, 3); P.carousels = Math.max(P.carousels, 1); P.bomb = false; }   // gate levels: rotators turn tiles toward the wrong gates, so the colors matter   // half the deep levels: a locked cluster that only a bomb can clear   // a long-reach carousel shows up on some carousel levels
   return P;
 }
@@ -632,7 +645,7 @@ function solve(B){
         if (tr.end==='dock'){ [q,r]=tr.at; d=tr.pts[tr.pts.length-1][2]; continue; }
         break;
       }
-      if (gone){ progress=true; moves+=hop+1; order.push(k); touch.forEach(t=>{ used.add(t); const f=feats.get(t); if (f && f.t==='crumble') feats.set(t,{t:'hole'}); }); }
+      if (gone){ progress=true; moves+=hop+1; order.push(k); touch.forEach(t=>{ used.add(t); const f=feats.get(t); if (f && f.t==='crumble') feats.set(t,{t:'hole'}); else if (f && f.t==='ice') feats.set(t, f.n>1 ? {...f, n:f.n-1} : {t:f.under||'hole'}); }); }
       else tiles.set(k,d0);
     }
     if (!progress) break;
@@ -963,8 +976,19 @@ function generate(n, noScramble, salt, opts){
   }
 
   function placeEl(el,q,r){ const tw=SQ3*size, th=2*size; const [x,y]=pxOf(q,r); el.style.width=tw+'px'; el.style.height=th+'px'; el.style.transform='translate('+(x-tw/2)+'px,'+(y-th/2)+'px)'; }
+  let zoom=1, panX=0, panY=0, zoomFor=null;
+  const zoomMax = () => Math.max(1.6, 40/Math.max(8,size));   // zoom in until a tile is about a fingertip wide
+  function applyZoom(){
+    const b=$('board'), sw=b.offsetWidth, sh=b.offsetHeight, st=$('stage');
+    if (zoom<=1.01){ zoom=1; panX=0; panY=0; }
+    const mx=Math.max(0,(zoom*sw-st.clientWidth)/2)+24, my=Math.max(0,(zoom*sh-st.clientHeight)/2)+24;
+    panX=Math.max(-mx,Math.min(mx,panX)); panY=Math.max(-my,Math.min(my,panY));
+    b.style.scale = zoom===1 ? '' : zoom.toFixed(3); b.style.translate = zoom===1 ? '' : panX.toFixed(1)+'px '+panY.toFixed(1)+'px';
+    $('zoomFit').hidden = zoom===1;
+  }
   function layout(){
     const stage=$('stage'), board=$('board');
+    if (zoomFor!==L){ zoomFor=L; zoom=1; panX=0; panY=0; }
     const tipPx = L.tipShown ? Math.max(24, $('tip').offsetHeight) + 6 : 0;
     $('tray').style.bottom = (tipPx + 6)+'px'; $('spellNote').style.bottom = (tipPx + 46)+'px';
     const tipH = Math.max(L.tipShown ? 48 : 0, tipPx) + (mode.letters ? 64 : 0);
@@ -984,6 +1008,8 @@ function generate(n, noScramble, salt, opts){
     tiles.forEach(t=>placeEl(t.el,t.q,t.r));
     fixed.forEach(f=>placeEl(f.el,f.q,f.r));
     crumbs.forEach(c=>placeEl(c.el,c.q,c.r));
+    applyZoom();
+    if (size<24 && !save.seen.zoom && mode.kind!=='lab'){ save.seen.zoom=1; persist(); setTimeout(()=>toast('Big board: pinch with two fingers to zoom in, drag to look around.'), 900); }
   }
 
   const ART = (inner) => '<svg viewBox="-50 -50 100 100">'+inner+'</svg>';
@@ -1055,8 +1081,8 @@ function generate(n, noScramble, salt, opts){
   function meltIce(res, delay){
     res.touched.forEach(ck=>{ const f=feats.get(ck); if (!f || f.t!=='ice') return; f.n--;
       const n=f.n, g=document.querySelector('#sockets [data-k="'+ck+'"]');
-      if (n<=0) feats.set(ck,{t:'hole'});
-      const m=mode; setTimeout(()=>{ if (mode!==m) return; if (g) g.innerHTML = n>0 ? FEAT_SVG.ice(0,{n}) : FEAT_SVG.hole(); const [x,y]=pxOf(...unkey(ck));
+      if (n<=0) feats.set(ck,{t:f.under||'hole'});
+      const m=mode; setTimeout(()=>{ if (mode!==m) return; if (g) g.innerHTML = n>0 ? FEAT_SVG.ice(0,{n}) : FEAT_SVG[f.under||'hole'](0,{}); const [x,y]=pxOf(...unkey(ck));
         shards(x,y,'#d9f3ff',n>0?5:12,'fall',0); tone(n>0?1800:1200, n>0?1400:500, .12, 'triangle', .05);
         if (n<=0){ toast('The ice melted. It’s a hole now.'); const t=tiles.get(ck); if (t && !t.el.classList.contains('moving')) nudge(t, ...unkey(ck), 'melt'); } }, delay);
     });
@@ -1191,7 +1217,7 @@ function generate(n, noScramble, salt, opts){
       $('board').classList.remove('shake'); void $('board').offsetWidth; $('board').classList.add('shake');
       tone(90,40,.5,'sawtooth',.18); tone(400,60,.35,'square',.08,.03);
       document.querySelectorAll('#tiles .tile.doomed').forEach(el=>{ const c=el.dataset.c; const r=el.getBoundingClientRect(), br=$('tiles').getBoundingClientRect();
-        shards(r.left-br.left+r.width/2, r.top-br.top+r.height/2, c, 8, 'fall', 60);
+        shards((r.left-br.left+r.width/2)/zoom, (r.top-br.top+r.height/2)/zoom, c, 8, 'fall', 60);
         el.firstChild.animate([{transform:'scale(1) rotate(0)',opacity:1},{transform:'scale(1.1) rotate(8deg)',opacity:.9,offset:.25},{transform:'scale(.3) rotate(-20deg)',opacity:0}],{duration:420,delay:60,fill:'forwards'}).onfinish=()=>el.remove(); });
       setTimeout(()=>{ if (!tiles.size && !done){ done=true; setTimeout(win,400); } }, 500);
     }, delay);
@@ -1262,20 +1288,14 @@ function generate(n, noScramble, salt, opts){
   /* pixel path for a trace, with the arrow turning at each redirect */
   function pathNodes(res, sq, sr){
     const [sx,sy]=pxOf(sq,sr); const nodes=[]; let rot=0, prevD=res.pts[0][2], dist=0, lx=0, ly=0;
-    const TP=2000;  // a portal jump gets its own time (path units / 1.3 = about 1.5 s): sink 0.55 s, a 0.45 s beat inside, rise 0.55 s
+    const TP=SQ3*size*8;  // a portal jump gets its own time (8 cells' worth, about 0.85 s): sink, a beat inside, rise
     res.pts.forEach((p,i)=>{
       const [x,y]=pxOf(p[0],p[1]); const ox=x-sx, oy=y-sy;
       if (p[3]===2){ dist+=TP*.3; nodes.push({x:ox,y:oy,rot:rot-200,dist,s:.08,o:0,tp:2}); dist+=TP*.35; nodes.push({x:ox,y:oy,rot,dist,s:1,o:1,tp:3}); lx=ox; ly=oy; return; }
       if (i>0){
         // ease into a portal and out of one: the cell next to the portal is crossed at half speed, so the tile
         // slows as it sinks in and picks up speed gently as it comes out, instead of shooting away
-        const seg=Math.hypot(ox-lx,oy-ly), cell=SQ3*size, last=nodes[nodes.length-1], into=p[3]===1, outOf=last && last.tp===3;
-        if ((into||outOf) && seg>cell*1.2){
-          const f=into ? (seg-cell)/seg : cell/seg, mx=lx+(ox-lx)*f, my=ly+(oy-ly)*f;
-          dist += into ? seg-cell : cell*2;
-          nodes.push({x:mx,y:my,rot,dist,d:prevD});
-          dist += into ? cell*2 : seg-cell;
-        } else dist += (into||outOf) ? seg*2 : seg;
+        dist += Math.hypot(ox-lx,oy-ly);   // one steady rolling speed everywhere, portals and turns included
       }
       if (p[2]!==prevD){ let dl=ANG[p[2]]-ANG[prevD]; dl=((dl+540)%360)-180; if (dl===-180) dl=180; rot+=dl; }
       prevD=p[2]; nodes.push({x:ox,y:oy,rot,dist,d:p[2],turn:i>0&&i<res.pts.length-1&&!p[3]}); lx=ox; ly=oy;
@@ -1338,6 +1358,7 @@ function generate(n, noScramble, salt, opts){
     done=true; setTimeout(()=>show('vStuck'), 700);
   }
 
+  const CELL_MS = 105;   // ms per cell for every rolling tile
   let relaying=false;
   function moveTile(k, bridged){
     const t=tiles.get(k);
@@ -1354,18 +1375,18 @@ function generate(n, noScramble, salt, opts){
       }
     }
     let hopped=null;
-    const cellUse = bridged ? (x,y)=>{ const c=cellAt(x,y); if (c===1 && !hopped && tiles.has(key(x,y))){ hopped=key(x,y); return 0; } return c; } : cellAt;
-    // a bridge also spans the first pit or hole in the way, so a letter tile can be carried across it
-    const featUse = bridged ? (x,y)=>{ const f=featAt(x,y); if (f && (f.t==='pit'||f.t==='hole') && !hopped){ hopped='over:'+key(x,y); return null; } return f; } : featAt;
+    // a bridged tile is lifted: it flies over every tile, stone, pit and hole in its lane (arrow pads and portals still steer it)
+    const overs=[];
+    const cellUse = bridged ? (x,y)=>{ const c=cellAt(x,y); if (c){ overs.push(key(x,y)); return 0; } return c; } : cellAt;
+    const featUse = bridged ? (x,y)=>{ const f=featAt(x,y); if (f && ['pit','hole','dock','switch','crumble','ice'].includes(f.t)){ overs.push(key(x,y)); return null; } return f; } : featAt;
     const res = gapify(trace(t.q,t.r,t.d,L.R,cellUse,featUse,false));
-    if (hopped && hopped.startsWith('over:')){ const [hq,hr]=unkey(hopped.slice(5)); const [hx,hy]=pxOf(hq,hr); t.el.style.zIndex=9; shards(hx,hy,'#f0c46a',6,'fall',120); }
-    else if (hopped){ const h=tiles.get(hopped); if (h) h.el.firstChild.animate([{transform:'scale(1)'},{transform:'scale(.8)',filter:'brightness(.7)'},{transform:'scale(1)'}],{duration:420,delay:120}); t.el.style.zIndex=9; }
+    if (bridged){ t.el.style.zIndex=9; [...new Set(overs)].forEach((ok,i)=>{ const h=tiles.get(ok)||fixed.get(ok); if (h) h.el.firstChild.animate([{transform:'scale(1)'},{transform:'scale(.82)',filter:'brightness(.7)'},{transform:'scale(1)'}],{duration:380,delay:80+i*90}); }); }
     const inner=t.el.firstChild;
     inner.getAnimations().forEach(a=>a.cancel());
     const ck_breaks=[];
     const nodes=pathNodes(res, t.q, t.r), dist=nodes[nodes.length-1].dist, end=nodes[nodes.length-1];
     const lastD=res.pts[res.pts.length-1][2], ux=Math.cos(ANG[lastD]*Math.PI/180), uy=Math.sin(ANG[lastD]*Math.PI/180);
-    const step=SQ3*size;
+    const step=SQ3*size, v=step/CELL_MS;   // px per ms: every slide rolls at the same speed
     t.el.classList.add('moving');
     if (res.end==='blocked' || res.end==='glass') inner.firstChild.animate([{transform:'scale(1)'},{transform:'scale(1.08)',offset:.25},{transform:'scale(1)'}],{duration:220,easing:'ease-out'});
     if (res.end!=='blocked'){
@@ -1374,16 +1395,18 @@ function generate(n, noScramble, salt, opts){
         let dd=1e9, at=0; nodes.forEach((nd,i)=>{ if(i===0) return; const a=nodes[i-1]; const vx=nd.x-a.x, vy=nd.y-a.y, L2=vx*vx+vy*vy||1; let u=((gx-sx0-a.x)*vx+(gy-sy0-a.y)*vy)/L2; u=Math.max(0,Math.min(1,u)); const e=Math.hypot(a.x+vx*u-(gx-sx0), a.y+vy*u-(gy-sy0)); if(e<dd){dd=e; at=a.dist+Math.sqrt(L2)*u;} });
         ck_breaks.push({ck, at}); } });
     }
+    if (bridged) t.el.animate([{scale:1, filter:'drop-shadow(0 0 0 rgba(0,0,0,0))'},{scale:1.22, filter:'drop-shadow(0 10px 6px rgba(0,0,0,.45))', offset:.15},{scale:1.22, filter:'drop-shadow(0 10px 6px rgba(0,0,0,.45))', offset:.85},{scale:1, filter:'drop-shadow(0 0 0 rgba(0,0,0,0))'}],{duration:Math.max(300, dist/v)});
     const turnSounds=(total,dur,E)=>nodes.forEach(nd=>{ if(nd.turn) sfx.turn(E ? timeAt(E, nd.dist/total)*dur/1000 : nd.dist/total*dur/1000); });
 
-    if (mode.kind==='lab'){ meltIce(res, 180); if (t.letter && (res.end==='exit' || res.end==='pit' || res.end==='bomb')) (res.end==='exit' ? mode.lab.saved : mode.lab.lost).push(t.letter); }
+    if (mode.kind==='lab' || res.end!=='blocked') meltIce(res, 180);
+    if (mode.kind==='lab'){ if (t.letter && (res.end==='exit' || res.end==='pit' || res.end==='bomb')) (res.end==='exit' ? mode.lab.saved : mode.lab.lost).push(t.letter); }
     if (res.end==='exit' && t.letter){ if (mode.kind!=='lab') collectLetter(t.letter, 260); }
     else if (res.end==='pit' && t.letter){ const c=t.letter; setTimeout(()=>{ toast(mode.kind==='lab' ? 'The '+c.toUpperCase()+' fell in.' : 'The '+c.toUpperCase()+' was lost. A Bridge carries a letter over a pit or hole.'); tone(260,140,.18,'sawtooth',.05); }, 300); }
     if (res.end==='exit'){
       combo++; sfx.pop(combo);
       // slide to the board's edge, then tip over it and drop out of sight
-      const edge = Math.max(0, dist - step*.45), travel = 170 + edge/1.15, fall = 300, dur = travel + fall, fr = travel/dur, total = edge || 1;
-      const vOut = Math.max(edge,step)/travel, glide = Math.min(step*2.6, vOut*fall/2);   // px per ms at the edge; it decelerates to a stop as it drops
+      const edge = Math.max(0, dist - step*.45), travel = Math.max(80, edge/v), fall = 170, dur = travel + fall, fr = travel/dur, total = edge || 1;
+      const glide = v*fall/2;   // it keeps its speed over the edge and drops quickly out of sight
       const ex=end.x-ux*step*.45, ey=end.y-uy*step*.45;
       const kf = nodes.filter(nd=>nd.dist<=edge).map(nd=>({transform:tf(nd.x,nd.y,nd.rot,nd.s), opacity:nd.o??1, offset:nd.dist/total*fr}));
       kf.push({transform:tf(ex, ey, end.rot), opacity:1, offset:fr});
@@ -1403,7 +1426,7 @@ function generate(n, noScramble, salt, opts){
       ck_breaks.forEach(b=>breakCrumble(b.ck, Math.min(1,b.at/total)*travel+40));
     } else if (res.end==='pit'){
       combo++; sfx.pop(combo);
-      const travel = 160 + dist/1.3, dur = travel + 320, fr = travel/dur;
+      const travel = Math.max(80, dist/v), dur = travel + 220, fr = travel/dur;
       const kf = nodes.map(nd=>({transform:tf(nd.x,nd.y,nd.rot,nd.s), opacity:nd.o??1, offset:dist? nd.dist/dist*fr : 0}));
       if (res.fall==='hole'){
         kf.push({transform:tf(end.x,end.y,end.rot+25,.32), opacity:.9, filter:'brightness(.15)', offset:.97});
@@ -1426,7 +1449,7 @@ function generate(n, noScramble, salt, opts){
       ck_breaks.forEach(b=>breakCrumble(b.ck, (dist? b.at/dist : 0)*travel+40));
     } else if (res.end==='bomb'){
       combo++; sfx.pop(combo);
-      const travel = 160 + dist/1.3, dur = travel + 260, fr = travel/dur, [bq,br]=res.at, [bx,by]=pxOf(bq,br), [sx,sy]=pxOf(t.q,t.r);
+      const travel = Math.max(80, dist/v), dur = travel + 200, fr = travel/dur, [bq,br]=res.at, [bx,by]=pxOf(bq,br), [sx,sy]=pxOf(t.q,t.r);
       const kf = nodes.map(nd=>({transform:tf(nd.x,nd.y,nd.rot,nd.s), opacity:nd.o??1, offset:dist? nd.dist/dist*fr : 0}));
       kf.push({transform:tf(bx-sx,by-sy,end.rot,.25), opacity:0, offset:1});
       inner.animate(kf,{duration:dur, easing:'linear', fill:'forwards'}).onfinish = () => t.el.remove();
@@ -1438,20 +1461,20 @@ function generate(n, noScramble, salt, opts){
       feedBomb(key(bq,br), travel);
     } else if (res.end==='dock'){
       const [dq,dr]=res.at; t.q=dq; t.r=dr; t.d=lastD; tiles.set(key(dq,dr), t);
-      const dur = 200 + dist/1.4;
+      const dur = Math.max(80, dist/v);
       const kf = nodes.map(nd=>({transform:tf(nd.x,nd.y,nd.rot,nd.s), opacity:nd.o??1, offset:dist? nd.dist/dist : 0}));
-      const a = inner.animate(kf,{duration:dur, easing:'cubic-bezier('+EASE_STOP.join(',')+')', fill:'forwards'});
+      const a = inner.animate(kf,{duration:dur, easing:'linear', fill:'forwards'});
       portalFx(res, nodes, t, d=>dist? d/dist*dur : 0);
-      const ra = makeChip(t).animate(rollKF(nodes, nd=>dist? nd.dist/dist : 0, step), {duration:dur, easing:'cubic-bezier('+EASE_STOP.join(',')+')'});
-      sfx.dock(dur/1000*.85); turnSounds(dist,dur,EASE_STOP);
-      ck_breaks.forEach(b=>breakCrumble(b.ck, timeAt(EASE_STOP, dist? b.at/dist : 0)*dur+40));
+      const ra = makeChip(t).animate(rollKF(nodes, nd=>dist? nd.dist/dist : 0, step), {duration:dur, easing:'linear'});
+      sfx.dock(dur/1000*.85); turnSounds(dist,dur,null);
+      ck_breaks.forEach(b=>breakCrumble(b.ck, (dist? b.at/dist : 0)*dur+40));
       a.onfinish = () => { a.cancel(); placeEl(t.el,dq,dr); inner.innerHTML=tileSVG(t.d,t.letter,t.timer); t.el.classList.remove('moving');
         inner.firstChild.animate([{transform:'scale(1.1,.9)'},{transform:'scale(.96,1.04)'},{transform:'scale(1)'}],{duration:240,easing:'ease-out'}); };
     } else {
       // blocked by a tile/stone/rotator, or crashing into glass
       combo=0; tiles.set(k, t);
       const isGlass = res.end==='glass';
-      const bump = step*.2, reach = dist + bump, outMs = 90 + reach*1.1, backMs = res.pts.some(p=>p[3]) ? Math.max(340, outMs*.8) : 340, total = outMs + backMs;
+      const bump = step*.2, reach = dist + bump, outMs = Math.max(60, reach/v), backMs = res.pts.some(p=>p[3]) ? Math.max(340, outMs*.8) : 340, total = outMs + backMs;
       const fwd = nodes.map(nd=>({transform:tf(nd.x,nd.y,nd.rot,nd.s), opacity:nd.o??1, offset:(nd.dist/reach)*(outMs/total)}));
       fwd.push({transform:tf(end.x+ux*bump,end.y+uy*bump,end.rot), opacity:1, offset:outMs/total, easing:'cubic-bezier(.2,1.3,.4,1)'});
       const back = nodes.slice(0,-1).reverse().map(nd=>({transform:tf(nd.x,nd.y,nd.rot,nd.s), opacity:nd.o??1, offset:outMs/total + (1-nd.dist/Math.max(dist,1))*(backMs/total)*.999}));
@@ -1648,8 +1671,24 @@ function generate(n, noScramble, salt, opts){
 
   let down=null;
   const stage=$('stage');
-  const boardXY = e => { const b=$('board').getBoundingClientRect(); return [e.clientX-b.left, e.clientY-b.top]; };
+  const boardXY = e => { const b=$('board').getBoundingClientRect(); return [(e.clientX-b.left)/zoom, (e.clientY-b.top)/zoom]; };
+  /* pinch to zoom, drag to pan once zoomed in (big boards) */
+  const touches=new Map(); let pinch=null, pan=null;
+  const midOf = () => { const p=[...touches.values()]; return [(p[0].x+p[1].x)/2, (p[0].y+p[1].y)/2, Math.hypot(p[0].x-p[1].x, p[0].y-p[1].y)]; };
+  const centerNow = () => { const b=$('board').getBoundingClientRect(); return [b.left+b.width/2-panX, b.top+b.height/2-panY]; };
+  const cancelPress = () => { if (!down) return; const me=down; down=null; clearTimeout(me.timer); if (me.charge) me.charge.el.classList.remove('charging'); else if (me.held) hidePreview(); };
+  stage.addEventListener('pointerdown', e=>{ touches.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if (touches.size===2){ cancelPress(); pan=null; const [mx,my,d]=midOf(), [c0x,c0y]=centerNow(); pinch={d, z:zoom, c0x, c0y, px:(mx-c0x-panX)/zoom, py:(my-c0y-panY)/zoom}; }
+    else if (touches.size===1 && zoom>1.01) pan={x:e.clientX, y:e.clientY, x0:panX, y0:panY, moved:false};
+  }, true);
+  stage.addEventListener('pointermove', e=>{ if (!touches.has(e.pointerId)) return; touches.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if (pinch && touches.size>=2){ const [mx,my,d]=midOf(); zoom=Math.min(zoomMax(), Math.max(1, pinch.z*d/Math.max(20,pinch.d))); panX=mx-pinch.c0x-zoom*pinch.px; panY=my-pinch.c0y-zoom*pinch.py; applyZoom(); return; }
+    if (pan){ const dx=e.clientX-pan.x, dy=e.clientY-pan.y; if (!pan.moved && Math.hypot(dx,dy)>10){ pan.moved=true; cancelPress(); } if (pan.moved){ panX=pan.x0+dx; panY=pan.y0+dy; applyZoom(); } }
+  });
+  const liftTouch = e => { touches.delete(e.pointerId); if (touches.size<2) pinch=null; if (!touches.size) pan=null; };
+  stage.addEventListener('pointerup', liftTouch); stage.addEventListener('pointercancel', liftTouch);
   stage.addEventListener('pointerdown', e=>{
+    if (touches.size>1) return;
     audio();
     const [px,py]=boardXY(e);
     down={x:e.clientX,y:e.clientY,id:e.pointerId,held:false,cell:cellFromPoint(px,py)};
@@ -1674,6 +1713,8 @@ function generate(n, noScramble, salt, opts){
   stage.addEventListener('pointerup', endPress);
   stage.addEventListener('pointercancel', endPress);
   stage.addEventListener('contextmenu', e=>e.preventDefault());
+  $('zoomFit').addEventListener('pointerdown', e=>e.stopPropagation(), true);
+  $('zoomFit').addEventListener('click', e=>{ e.stopPropagation(); zoom=1; applyZoom(); });
   document.addEventListener('gesturestart', e=>e.preventDefault());
   document.addEventListener('dblclick', e=>e.preventDefault(), {passive:false});
 
@@ -1746,7 +1787,7 @@ function generate(n, noScramble, salt, opts){
   const TOOLS = {
     hammer:{name:'Hammer', what:'Smash any one tile, or a stone.', arm:'Hammer ready: tap a tile or stone to smash it.'},
     nudge:{name:'Nudge', what:'Turn one tile a notch clockwise.', arm:'Nudge ready: tap a tile to turn it.'},
-    bridge:{name:'Bridge', what:'One tile hops over the first tile, pit or hole in its way. Use it to save a letter.', arm:'Bridge ready: tap the tile that should hop.'},
+    bridge:{name:'Bridge', what:'Lift one tile over everything in its lane: tiles, stones, pits and holes. It flies off the board. Saves a letter.', arm:'Bridge ready: tap the tile to lift over its lane.'},
     heart:{name:'Extra heart', what:'Add a heart to this level, up to five.'},
     peek:{name:'Peek', what:'Number the next three safe moves.'},
     drill:{name:'Drill', what:'Bore an empty board space into a hole.', arm:'Drill ready: tap an empty board space.'},
@@ -1836,7 +1877,7 @@ function generate(n, noScramble, salt, opts){
         '<g transform="translate(14 -26)"><g class="d hm"><rect x="-4" y="-4" width="8" height="44" rx="3" fill="#c79a5b" stroke="#2b1a00" stroke-width="2"/><rect x="-22" y="-20" width="44" height="18" rx="4" fill="#a9bcc0" stroke="#2b1a00" stroke-width="2"/></g></g>'},
     nudge:{text:'Tap Nudge, then tap a tile. Its arrow turns one notch clockwise, so it slides a new way.',
       art:()=>sock(-80,0)+sock(80,0)+'<g transform="translate(0 0)"><g class="d nd">'+mt(0,0,0)+'</g></g>'+tapc(0,0)},
-    bridge:{text:'Tap Bridge, then tap a tile. It hops over the first tile, pit or hole in its lane and keeps sliding. Handy for carrying a letter safely past a pit.',
+    bridge:{text:'Tap Bridge, then tap a tile. It lifts and flies over everything in its lane (tiles, stones, pits and holes) and off the board. Arrow pads still steer it. The surest way to save a letter.',
       art:()=>sock(-100,0)+sock(-30,0)+sock(40,0)+mt(-30,0,3)+'<g transform="translate(-100 0)"><g class="d hop">'+mt(0,0,0)+'</g></g>'+tapc(-100,0)},
     heart:{text:'Tap Extra heart to add a heart to the current level, up to five. Blocked slides cost hearts.',
       art:()=>[-75,-25,25].map(x=>'<g transform="translate('+x+' 0) scale(1.8) translate(-12 -12)" fill="#ff7a8a"><path d="'+HEART_D+'"/></g>').join('')+'<g transform="translate(75 0)"><g class="d ht"><g transform="scale(1.8) translate(-12 -12)" fill="#ff7a8a"><path d="'+HEART_D+'"/></g></g></g>'},
@@ -1914,10 +1955,10 @@ function generate(n, noScramble, salt, opts){
     }
     if (armed==='bridge'){
       tiles.delete(k);
-      let skipped=null; const cellB=(x,y)=>{ const c=cellAt(x,y); if (c===1 && !skipped && tiles.has(key(x,y))){ skipped=key(x,y); return 0; } return c; };
-      const featB=(x,y)=>{ const f=featAt(x,y); if (f && (f.t==='pit'||f.t==='hole') && !skipped){ skipped='over'; return null; } return f; };
-      const tr=gapify(trace(t.q,t.r,t.d,L.R,cellB,featB,false)); tiles.set(k,t);
-      if (!skipped || tr.end==='blocked'){ toast(skipped ? 'Even with a hop this tile would still be blocked.' : 'Nothing is in this tile’s way.'); return true; }
+      let skipped=null; const cellB=(x,y)=>{ const c=cellAt(x,y); if (c){ skipped=1; return 0; } return c; };
+      const featB=(x,y)=>{ const f=featAt(x,y); if (f && ['pit','hole','dock','switch','crumble','ice'].includes(f.t)){ skipped=1; return null; } return f; };
+      const plain=gapify(trace(t.q,t.r,t.d,L.R,cellAt,featAt,false)), tr=gapify(trace(t.q,t.r,t.d,L.R,cellB,featB,false)); tiles.set(k,t);
+      if (!skipped || plain.end==='exit' || tr.end==='blocked'){ toast(tr.end==='blocked' ? 'This tile’s lane loops back on itself, even in the air.' : 'Nothing is in this tile’s way.'); return true; }
       spend('bridge'); mode.moves++; moveTile(k, true); return true;
     }
     return false;
@@ -2039,10 +2080,22 @@ function generate(n, noScramble, salt, opts){
     const w=sevenLetterWord(rng); mode.word=w;
     // vowels go first so they land on the safest tiles
     const letters=shuffle([...w], rng).sort((a,b)=>('aeiou'.includes(b)?1:0)-('aeiou'.includes(a)?1:0));
-    // prefer tiles whose own route leaves the board, so a careful player can keep every letter
-    const safe = t => { const tr=gapify(trace(t.q,t.r,t.d,L.R,(x,y)=>fixed.has(key(x,y))?1:0,featAt,false)); return tr.end!=='pit'; };
+    // every letter gets a way out: tiles whose own lane leaves the board (and crosses no crumble crust) come first.
+    // A tile whose lane runs into a pit or hole and would leave the board past it gets thin ice over that hole
+    // (only where the board stays solvable): it holds one crossing, so send the letter over it first.
+    const solidF=(x,y)=>fixed.has(key(x,y))?1:0;
+    const lane = (t,fa) => gapify(trace(t.q,t.r,t.d,L.R,solidF,fa||featAt,false));
+    const safe = t => { const tr=lane(t); return tr.end==='exit' && !tr.touched.some(k=>{ const f=feats.get(k); return f && f.t==='crumble'; }); };
+    const iceAt = t => { const tr=lane(t); if (tr.end!=='pit' || !tr.at) return null; const hk=key(...tr.at);
+      const tr2=lane(t,(x,y)=>{ const k=key(x,y); return k===hk ? null : featAt(x,y); }); return tr2.end==='exit' ? hk : null; };
     const all=shuffle([...tiles.values()].filter(t=>!t.lock), rng);
-    const pool=all.filter(safe).concat(all.filter(t=>!safe(t))).slice(0, letters.length);
+    const icy=[], used=new Set();
+    for (const t of all){ if (icy.length>=2) break; const hk=iceAt(t); if (!hk || used.has(hk)) continue; used.add(hk);
+      // keep ice only where the board stays solvable with that hole covered
+      const f=feats.get(hk); feats.set(hk,{t:'ice', n:1, under:f.t}); if (solve(boardNow()).ok) icy.push([t,hk]); else feats.set(hk,f); }
+    const rest=all.filter(t=>!icy.some(([u])=>u===t));
+    const pool=icy.map(([t])=>t).concat(rest.filter(safe), rest.filter(t=>!safe(t))).slice(0, letters.length);
+    if (icy.length && !save.seen.lettIce){ save.seen.lettIce=1; persist(); setTimeout(()=>toast('Thin ice covers a hole in a letter\u2019s lane. It holds one tile, then breaks. Send the letter over first.'), 1400); }
     pool.forEach((t,i)=>{ t.letter=letters[i]; t.el.firstChild.innerHTML=tileSVG(t.d,t.letter,t.timer); });
   }
   /* Spell by sliding: the order letters leave the board is the order they land in the tray.
