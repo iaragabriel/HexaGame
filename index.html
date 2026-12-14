@@ -107,6 +107,22 @@ button:focus-visible{outline:2px solid var(--honey);outline-offset:3px;border-ra
 .home .hhoney{font-weight:800;color:var(--honey);font-size:16px;padding:6px 12px;border-radius:14px;background:rgba(246,184,75,.12)}
 .home .pbar{position:relative;top:0;height:26px}
 .home .pbar span{line-height:24px;font-size:13px}
+.hive{position:absolute;inset:0;z-index:16;display:flex;flex-direction:column;align-items:stretch;gap:10px;max-width:640px;margin:0 auto;padding:max(14px, env(safe-area-inset-top,0px)) max(16px, env(safe-area-inset-right,0px)) max(16px, env(safe-area-inset-bottom,0px)) max(16px, env(safe-area-inset-left,0px));background:radial-gradient(120% 75% at 50% 40%, var(--ink-2) 0%, var(--ink) 72%);background-color:var(--ink)}
+.hvtop{display:flex;align-items:center;gap:10px}
+.hvt{flex:1;text-align:center}
+.hvtitle{font-size:24px;font-weight:900}
+.hvt small{color:var(--muted);font-size:12px}
+.hvback{width:42px;height:42px;border-radius:14px;background:rgba(255,255,255,.06);border:1px solid var(--line);display:flex;align-items:center;justify-content:center}
+.hvback svg{width:22px;height:22px;fill:none;stroke:var(--text);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.hvboard{flex:1;min-height:0;width:100%;touch-action:manipulation}
+.hvleft{text-align:center;color:var(--muted);font-size:13px;min-height:16px}
+.hvpad{display:grid;grid-template-columns:repeat(8,1fr);gap:6px}
+.hvpad button{aspect-ratio:.87;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:var(--c);display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:900;color:#1b1410}
+.hvpad button.er{background:rgba(255,255,255,.12)}
+.hvpad button.er svg{width:22px;height:22px;fill:none;stroke:var(--text);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.hvtools{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.hvtools button{padding:11px 0;border-radius:14px;background:rgba(255,255,255,.06);border:1px solid var(--line);font-weight:800;font-size:15px}
+.hvtools button.on{background:rgba(246,184,75,.22);border-color:var(--honey);color:var(--honey)}
 .home .hlab{display:flex;flex-direction:column;gap:2px;border-color:rgba(127,211,255,.45);background:rgba(127,211,255,.1)}
 .home .hlab small{font-size:12px;font-weight:600;color:var(--muted)}
 .home .hstats{display:flex;gap:8px}
@@ -355,7 +371,8 @@ button:focus-visible{outline:2px solid var(--honey);outline-offset:3px;border-ra
     <button class="btn" id="hContinue" type="button">Continue</button>
     <div class="hstats" id="hStats"></div>
     <button class="btn ghost" id="hLevels" type="button">Level map</button>
-    <button class="btn ghost hlab" id="hLab" type="button"><b>New: Lab</b><small>Try the switch, timer, conveyor, mirror, ice and magnet</small></button>
+    <button class="btn ghost hlab" id="hHive" type="button"><b>New: Hive Fill</b><small>A logic puzzle: fill the honeycomb with 1 to 7</small></button>
+    <button class="btn ghost" id="hLab" type="button">Lab: try new mechanics</button>
     <h3>Games</h3>
     <div class="tlist" id="homeList"></div>
   </section>
@@ -480,6 +497,23 @@ button:focus-visible{outline:2px solid var(--honey);outline-offset:3px;border-ra
   <button class="btn ghost" id="bLvClose" type="button">Close</button>
 </div></div>
 
+<section class="hive" id="hive" hidden>
+  <div class="hvtop"><button type="button" class="hvback" id="hiveBack" aria-label="Home"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <div class="hvt"><div class="mark">Hive Fill</div><div class="hvtitle" id="hiveTitle">Puzzle 1</div><small id="hiveSub"></small></div>
+    <button type="button" class="hvback" id="hiveHow" aria-label="How to play"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17.5v.01"/></svg></button></div>
+  <svg class="hvboard" id="hiveBoard"></svg>
+  <div class="hvleft" id="hiveLeft"></div>
+  <div class="hvpad" id="hivePad"></div>
+  <div class="hvtools"><button type="button" id="hiveUndo">Undo</button><button type="button" id="hiveNotes">Notes</button><button type="button" id="hiveHint">Hint</button></div>
+</section>
+<div class="veil" id="vHiveHow" hidden><div class="card"><h2>Hive Fill</h2>
+  <p>Fill every cell with a number from 1 to 7.</p>
+  <p><b>Flowers:</b> each group of seven cells inside a gold border holds 1 to 7, each once.</p>
+  <p><b>Lines:</b> no number appears twice along any straight line of cells, in any of the three directions. So touching cells always differ.</p>
+  <p>Every puzzle has one answer, and you can always reach it by reasoning, no guessing. Tap a cell, then a number. <b>Notes</b> lets you pencil in options. <b>Hint</b> fills the next cell you can deduce, for one honey less.</p>
+  <button class="btn" id="bHiveHowOk" type="button">Got it</button></div></div>
+<div class="veil" id="vHiveWin" hidden><div class="card"><h2>Hive filled</h2><p id="hiveWinSub"></p>
+  <button class="btn" id="bHiveNext" type="button">Next puzzle</button><button class="btn ghost" id="bHiveHome" type="button">Home</button></div></div>
 <div class="veil" id="vLab" hidden><div class="card">
   <h2>Lab</h2>
   <p>Mechanics on trial. Each board shows one. No hearts, no move limit, no honey.</p>
@@ -491,7 +525,7 @@ button:focus-visible{outline:2px solid var(--honey);outline-offset:3px;border-ra
   <h2>Settings</h2>
   <div class="row"><div><span>Sound</span><small>Soft pops and taps</small></div><button class="sw" id="swSound" role="switch" aria-checked="true" type="button" aria-label="Sound"></button></div>
   <div class="row"><div><span>Relaxed mode</span><small>No hearts. Blocked taps cost nothing.</small></div><button class="sw" id="swRelax" role="switch" aria-checked="false" type="button" aria-label="Relaxed mode"></button></div>
-  <div class="row" style="border:0"><div><span>Privacy</span><small>No ads, no accounts, no tracking. Progress stays on this phone. Version <b id="appVer">34</b></small></div></div>
+  <div class="row" style="border:0"><div><span>Privacy</span><small>No ads, no accounts, no tracking. Progress stays on this phone. Version <b id="appVer">35</b></small></div></div>
   <button class="btn" id="bSetClose" type="button" style="margin-top:12px">Done</button>
   <button class="btn warn" id="bReset" type="button">Reset progress</button>
 </div></div>
@@ -539,6 +573,68 @@ const SHOWCASE = {
   44:{salt:11,R:3,mt:11,opt:15},
 };
 function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+/* ===== HIVE FILL ===== */
+const HIVE_CENTERS=[[0,0],[3,-1],[1,2],[-2,3],[-3,1],[-1,-2],[2,-3]];
+function hiveShape(nRos){
+  const D=[[1,0],[1,-1],[0,-1],[-1,0],[-1,1],[0,1]], cells=[], ros=[];
+  HIVE_CENTERS.slice(0,nRos).forEach(([a,b],ri)=>{ const g=[[a,b],...D.map(([x,y])=>[a+x,b+y])]; g.forEach(c=>{ ros.push(ri); cells.push(c); }); });
+  const idx=new Map(cells.map((c,i)=>[c[0]+','+c[1],i]));
+  const nb=cells.map(([q,r])=>D.map(([x,y])=>idx.get((q+x)+','+(r+y))).filter(i=>i!=null));
+  const groups=[...Array(nRos)].map((_,ri)=>cells.map((_,i)=>i).filter(i=>ros[i]===ri));
+  // straight lines along the three axes: no color twice in a line (this also keeps touching cells different)
+  const lines=[];
+  cells.forEach(([q,r])=>D.slice(0,3).forEach(([x,y])=>{ if (idx.has((q-x)+','+(r-y))) return; const ln=[]; let a=q,b=r; while(idx.has(a+','+b)){ ln.push(idx.get(a+','+b)); a+=x; b+=y; } if (ln.length>1) lines.push(ln); }));
+  const peers=cells.map((_,i)=>{ const s=new Set(groups[ros[i]]); lines.forEach(l=>{ if (l.includes(i)) l.forEach(j=>s.add(j)); }); s.delete(i); return [...s]; });
+  return {cells, ros, nb, groups, lines, peers, units:groups.concat(lines)};
+}
+// count solutions (up to lim) with MRV backtracking; grid: 0 empty, 1..7
+function hiveCount(S, grid, lim, rng){
+  const g=grid.slice(); let found=0, sol=null;
+  const cand=i=>{ let m=0xFE; for (const j of S.peers[i]) if (g[j]) m&=~(1<<g[j]); return m; };
+  const rec=()=>{
+    let bi=-1, bm=0, bc=9;
+    for (let i=0;i<g.length;i++) if (!g[i]){ const m=cand(i); let c=0; for(let v=1;v<=7;v++) if (m>>v&1) c++; if (c<bc){ bc=c; bi=i; bm=m; if (c<=1) break; } }
+    if (bi<0){ found++; if (!sol) sol=g.slice(); return found>=lim; }
+    if (!bc) return false;
+    const vs=[]; for(let v=1;v<=7;v++) if (bm>>v&1) vs.push(v);
+    if (rng) for (let i=vs.length-1;i>0;i--){ const j=Math.floor(rng()*(i+1)); [vs[i],vs[j]]=[vs[j],vs[i]]; }
+    for (const v of vs){ g[bi]=v; if (rec()) return true; } g[bi]=0; return false;
+  };
+  rec(); return {found, sol};
+}
+// logic only: naked singles (one color fits a cell) and hidden singles (a color fits one cell of a flower).
+// returns the steps taken, or null if it gets stuck
+function hiveLogic(S, grid){
+  const g=grid.slice(), steps=[];
+  const cand=i=>{ let m=0xFE; for (const j of S.peers[i]) if (g[j]) m&=~(1<<g[j]); return m; };
+  for (;;){
+    if (g.every(x=>x)) return steps;
+    let moved=false;
+    for (let i=0;i<g.length && !moved;i++) if (!g[i]){ const m=cand(i); const vs=[1,2,3,4,5,6,7].filter(v=>m>>v&1); if (vs.length===1){ g[i]=vs[0]; steps.push([i,vs[0],'cell']); moved=true; } if (!vs.length) return null; }
+    if (moved) continue;
+    for (const grp of S.units){ if (moved) break; for (let v=1;v<=7 && !moved;v++){ if (grp.length<7 || grp.some(i=>g[i]===v)) continue; const at=grp.filter(i=>!g[i] && (cand(i)>>v&1)); if (at.length===1){ g[at[0]]=v; steps.push([at[0],v,'flower']); moved=true; } } }
+    if (!moved) return null;
+  }
+}
+function hiveMake(n){
+  const rng=mulberry32(n*48271+917);
+  const nRos = n<=3 ? 3 : n<=8 ? 4 : n<=15 ? 5 : 7;
+  const S=hiveShape(nRos);
+  const sol=hiveCount(S, new Array(S.cells.length).fill(0), 1, rng).sol;
+  const grid=sol.slice(), order=shuffle(S.cells.map((_,i)=>i), rng);
+  // harder puzzles also need hidden singles; early ones stay on easy deductions by keeping more colors
+  const keep = Math.max(0, .45 - (n-1)*.02);
+  for (const i of order){
+    const v=grid[i]; grid[i]=0;
+    if (!hiveLogic(S, grid)) { grid[i]=v; continue; }
+    if (hiveCount(S, grid, 2).found!==1){ grid[i]=v; continue; }
+  }
+  // put a few back on easy puzzles
+  let given=grid.filter(x=>x).length; const want=Math.round(S.cells.length*keep);
+  for (const i of order){ if (given>=want) break; if (!grid[i]){ grid[i]=sol[i]; given++; } }
+  return {S, sol, grid, nRos};
+}
+
 function shuffle(a,rng){for(let i=a.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 /* Follow a sliding tile.
    cellAt(x,y): 0 open, 1 solid (tile, stone, rotator).
@@ -2370,6 +2466,7 @@ function openWords(cfg){
       '<button type="button" class="trow" data-g="zen"><span><b>Zen</b><small>Endless boards. No hearts, no move limit. 1 honey per board.</small></span></button>'+
       '<button type="button" class="trow" data-g="rush"><span><b>Rush</b><small>Two minutes of quick boards. Each clear adds 8 seconds. Best: '+(save.rushBest||0)+'.</small></span></button>'+
       '<button type="button" class="trow" data-g="lab"><span><b>Lab</b><small>Try new mechanics on small demo boards: switch, timer, conveyor, mirror, ice, magnet.</small></span></button>'+
+      '<button type="button" class="trow" data-g="hive"><span><b>Hive Fill</b><small>Logic puzzle. Each flower holds 1 to 7 once; no number twice in a line. Puzzle '+((save.hive&&save.hive.n)||1)+'.</small></span></button>'+
       '<button type="button" class="trow" data-g="comb"><span><b>Honeycomb</b><small>Make words from seven letters. Up to 10 honey.</small></span></button>'+
       '<button type="button" class="trow" data-g="rack"><span><b>Letter rack</b><small>Three racks, one best word each. Up to 10 honey.</small></span></button>';
   }
@@ -2389,6 +2486,7 @@ function openWords(cfg){
   const leaveHome=()=>{ $('home').hidden=true; };
   $('hContinue').onclick=()=>{ leaveHome(); const n=Math.min(save.level||1, save.max||1); if (!L || mode.kind!=='level' || L.n!==n || done) load(n); };
   $('hLab').onclick=()=>openLab();
+  $('hHive').onclick=()=>{ leaveHome(); openHive(); };
   $('hLevels').onclick=()=>{ leaveHome(); $('bLevels').click(); };
   $('homeList').onclick=e=>{ const b=e.target.closest('[data-g]'); if (!b) return; if (b.dataset.g!=='shop' && b.dataset.g!=='lab') leaveHome(); $('gameList').onclick(e); };
   $('bGames').onclick = showHome;
@@ -2440,8 +2538,102 @@ function openWords(cfg){
   $('bLabClose').onclick = ()=>{ hide('vLab'); if (mode.kind==='lab' && $('home').hidden) showHome(); };
   $('gameList').onclick = e=>{
     const b=e.target.closest('[data-g]'); if (!b || b.disabled) return; hide('vGames'); setArmed(null);
-    ({lab:openLab, shop:openShop, zen:startZen, rush:startRush, daily:startDaily, chal:startChallenge, comb:combRound, rack:rackRound, sets:()=>trayRound(null, save.sets[0])})[b.dataset.g]();
+    ({lab:openLab, shop:openShop, zen:startZen, rush:startRush, daily:startDaily, chal:startChallenge, comb:combRound, rack:rackRound, hive:openHive, sets:()=>trayRound(null, save.sets[0])})[b.dataset.g]();
   };
+
+  /* ---------- Hive Fill: a logic puzzle. Every flower of seven cells holds 1 to 7 once, and no number repeats along a straight line ---------- */
+  const HIVE_COL=['','#f6b84b','#8fd77f','#5fc6e8','#b39af2','#f28cb8','#f2875a','#e6dcc4'];
+  let HV=null;
+  const hiveHoney = nRos => ({3:3, 4:5, 5:7, 7:10})[nRos];
+  function openHive(){
+    save.hive = save.hive || {n:1};
+    const n=save.hive.n, P=hiveMake(n);
+    const grid = (save.hive.grid && save.hive.grid.length===P.grid.length && save.hive.gn===n) ? save.hive.grid.slice() : P.grid.slice();
+    HV={n, P, grid, notes:(save.hive.notes && save.hive.gn===n) ? save.hive.notes.slice() : grid.map(()=>0), sel:-1, noteMode:false, hist:[], hints:0, won:false};
+    $('hiveTitle').textContent='Puzzle '+n;
+    $('hiveSub').textContent=P.S.cells.length+' cells · '+P.nRos+' flowers · '+hiveHoney(P.nRos)+' honey';
+    $('hive').hidden=false; hiveDraw(); hivePad();
+    if (!save.seen.hive){ save.seen.hive=1; persist(); show('vHiveHow'); }
+  }
+  function hiveSave(){ save.hive.gn=HV.n; save.hive.grid=HV.grid; save.hive.notes=HV.notes; persist(); }
+  const hxy = ([q,r]) => [Math.sqrt(3)*(q+r/2), 1.5*r];
+  function hiveConflicts(){
+    const S=HV.P.S, g=HV.grid, bad=new Set();
+    S.units.forEach(u=>{ const seen={}; u.forEach(i=>{ const v=g[i]; if (!v) return; if (seen[v]!=null){ bad.add(i); bad.add(seen[v]); } else seen[v]=i; }); });
+    return bad;
+  }
+  function hiveDraw(){
+    const S=HV.P.S, g=HV.grid, given=HV.P.grid, bad=hiveConflicts(), sel=HV.sel;
+    const peers=new Set(sel>=0 ? S.peers[sel] : []), selV = sel>=0 ? g[sel] : 0;
+    let minX=1e9,maxX=-1e9,minY=1e9,maxY=-1e9; S.cells.forEach(c=>{ const [x,y]=hxy(c); minX=Math.min(minX,x);maxX=Math.max(maxX,x);minY=Math.min(minY,y);maxY=Math.max(maxY,y); });
+    const pad=1.15, corner=k=>{ const a=(60*k-30)*Math.PI/180; return [Math.cos(a), Math.sin(a)]; };
+    const hexPath=(x,y,s)=>[0,1,2,3,4,5].map(k=>{ const [cx,cy]=corner(k); return (k?'L':'M')+(x+cx*s).toFixed(3)+' '+(y+cy*s).toFixed(3); }).join('')+'Z';
+    let h='';
+    S.cells.forEach((c,i)=>{ const [x,y]=hxy(c), v=g[i], gv=given[i];
+      const fill = v ? HIVE_COL[v] : (i===sel ? 'rgba(246,184,75,.28)' : peers.has(i) ? 'rgba(255,255,255,.1)' : 'rgba(200,230,232,.06)');
+      h+='<path d="'+hexPath(x,y,.97)+'" fill="'+fill+'" stroke="'+(i===sel?'#ffd27a':'rgba(230,245,246,.18)')+'" stroke-width="'+(i===sel?.09:.03)+'"/>';
+      if (v && selV && v===selV && i!==sel) h+='<path d="'+hexPath(x,y,.86)+'" fill="none" stroke="#fff" stroke-width=".08"/>';
+      if (v) h+='<text x="'+x.toFixed(3)+'" y="'+(y+.34).toFixed(3)+'" text-anchor="middle" font-size="'+(gv?.98:.92)+'" font-weight="'+(gv?900:700)+'" fill="'+(bad.has(i)?'#c0181f':gv?'#1b1410':'#2b2520')+'" font-family="system-ui,sans-serif">'+v+'</text>';
+      if (gv) h+='<path d="'+hexPath(x,y,.8)+'" fill="none" stroke="rgba(0,0,0,.28)" stroke-width=".05"/>';
+      if (bad.has(i)) h+='<path d="'+hexPath(x,y,.9)+'" fill="none" stroke="#ff4d4d" stroke-width=".1"/>';
+      if (!v && HV.notes[i]){ for (let k=1;k<=7;k++) if (HV.notes[i]>>k&1){ const nx=x+(k===7?0:Math.cos((k-1)/6*2*Math.PI-Math.PI/2)*.5), ny=y+(k===7?0:Math.sin((k-1)/6*2*Math.PI-Math.PI/2)*.5);
+        h+='<circle cx="'+nx.toFixed(3)+'" cy="'+ny.toFixed(3)+'" r=".2" fill="'+HIVE_COL[k]+'"/><text x="'+nx.toFixed(3)+'" y="'+(ny+.09).toFixed(3)+'" text-anchor="middle" font-size=".26" font-weight="800" fill="#1b1410" font-family="system-ui,sans-serif">'+k+'</text>'; } }
+    });
+    // thick borders around each flower
+    const D=[[1,0],[0,1],[-1,1],[-1,0],[0,-1],[1,-1]];   // neighbour across edge k (corners k, k+1)
+    const idx=new Map(S.cells.map((c,i)=>[c[0]+','+c[1],i]));
+    let e='';
+    S.cells.forEach((c,i)=>{ const [x,y]=hxy(c); D.forEach(([a,b],k)=>{ const j=idx.get((c[0]+a)+','+(c[1]+b)); if (j!=null && S.ros[j]===S.ros[i]) return; const [ax,ay]=corner(k), [bx,by]=corner(k+1); e+='M'+(x+ax).toFixed(3)+' '+(y+ay).toFixed(3)+'L'+(x+bx).toFixed(3)+' '+(y+by).toFixed(3); }); });
+    h+='<path d="'+e+'" fill="none" stroke="#ffd27a" stroke-width=".13" stroke-linecap="round"/>';
+    const svg=$('hiveBoard'); svg.setAttribute('viewBox',(minX-pad).toFixed(2)+' '+(minY-pad).toFixed(2)+' '+(maxX-minX+2*pad).toFixed(2)+' '+(maxY-minY+2*pad).toFixed(2));
+    svg.innerHTML=h;
+    const left=g.filter(v=>!v).length; $('hiveLeft').textContent = left ? left+' to fill' : bad.size ? 'Something clashes' : '';
+  }
+  function hivePad(){
+    $('hivePad').innerHTML=[1,2,3,4,5,6,7].map(v=>'<button type="button" data-v="'+v+'" style="--c:'+HIVE_COL[v]+'"><span>'+v+'</span></button>').join('')+'<button type="button" data-v="0" class="er" aria-label="Erase"><svg viewBox="0 0 24 24"><path d="M20 19H9l-5-5 9-9 7 7-6 6"/><path d="M8 9l7 7"/></svg></button>';
+    $('hiveNotes').classList.toggle('on', HV.noteMode);
+  }
+  function hivePut(v){
+    if (!HV || HV.won) return; const i=HV.sel; if (i<0){ toast('Tap an empty cell first.'); return; }
+    if (HV.P.grid[i]){ toast('That number was given. Pick another cell.'); return; }
+    HV.hist.push([i, HV.grid[i], HV.notes[i]]);
+    if (HV.noteMode && v){ HV.notes[i]^=(1<<v); }
+    else { HV.grid[i]=HV.grid[i]===v ? 0 : v; if (v) { HV.notes[i]=0; HV.P.S.peers[i].forEach(j=>{ HV.notes[j]&=~(1<<v); }); } tone(500+v*70, 0, .05, 'triangle', .04); }
+    hiveSave(); hiveDraw(); hiveCheck();
+  }
+  function hiveCheck(){
+    const g=HV.grid; if (g.some(v=>!v) || hiveConflicts().size) return;
+    HV.won=true; const n=HV.n, hn=Math.max(1, hiveHoney(HV.P.nRos)-HV.hints);
+    addHoney(hn); save.hive={n:n+1}; persist(); sfx.pop(8);
+    $('hiveWinSub').textContent='Puzzle '+n+' solved'+(HV.hints?' with '+HV.hints+' hint'+(HV.hints>1?'s':''):'')+'. +'+hn+' honey.';
+    setTimeout(()=>show('vHiveWin'), 500);
+  }
+  function hiveHint(){
+    if (!HV || HV.won) return;
+    const S=HV.P.S, g=HV.grid;
+    // first undo anything that clashes with the answer, then show the next deduction
+    const wrong=g.map((v,i)=>v && v!==HV.P.sol[i] ? i : -1).filter(i=>i>=0);
+    if (wrong.length){ HV.sel=wrong[0]; hiveDraw(); toast('This cell is wrong. Clear it and look again.'); return; }
+    const steps=hiveLogic(S, g); const st=steps && steps[0]; if (!st) return;
+    const [i,v,why]=st; HV.hints++; HV.hist.push([i, g[i], HV.notes[i]]); g[i]=v; HV.notes[i]=0; HV.sel=i;
+    hiveSave(); hiveDraw();
+    toast(why==='cell' ? 'Only '+v+' fits here: every other number is already in this flower or one of its lines.' : 'This is the only place left for '+v+' in its flower or line.');
+    hiveCheck();
+  }
+  $('hiveBoard').addEventListener('pointerup', e=>{
+    if (!HV) return; const svg=$('hiveBoard'), pt=svg.createSVGPoint(); pt.x=e.clientX; pt.y=e.clientY; const p=pt.matrixTransform(svg.getScreenCTM().inverse());
+    let bi=-1, bd=1e9; HV.P.S.cells.forEach((c,i)=>{ const [x,y]=hxy(c), d=Math.hypot(x-p.x,y-p.y); if (d<bd){ bd=d; bi=i; } });
+    if (bd>1) return; HV.sel = HV.sel===bi ? -1 : bi; hiveDraw();
+  });
+  $('hivePad').addEventListener('click', e=>{ const b=e.target.closest('[data-v]'); if (b) hivePut(+b.dataset.v); });
+  $('hiveNotes').onclick=()=>{ HV.noteMode=!HV.noteMode; $('hiveNotes').classList.toggle('on', HV.noteMode); };
+  $('hiveUndo').onclick=()=>{ const h=HV && HV.hist.pop(); if (!h) return; HV.grid[h[0]]=h[1]; HV.notes[h[0]]=h[2]; HV.sel=h[0]; hiveSave(); hiveDraw(); };
+  $('hiveHint').onclick=hiveHint;
+  $('hiveHow').onclick=()=>show('vHiveHow');
+  $('bHiveHowOk').onclick=()=>hide('vHiveHow');
+  $('hiveBack').onclick=()=>{ $('hive').hidden=true; HV=null; showHome(); };
+  $('bHiveNext').onclick=()=>{ hide('vHiveWin'); openHive(); };
+  $('bHiveHome').onclick=()=>{ hide('vHiveWin'); $('hive').hidden=true; HV=null; showHome(); };
 
   let rz; addEventListener('resize', ()=>{ clearTimeout(rz); rz=setTimeout(()=>L&&layout(), 60); });
   barUI();
