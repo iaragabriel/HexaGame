@@ -104,7 +104,7 @@ button:focus-visible{outline:2px solid var(--honey);outline-offset:3px;border-ra
 .home > *{flex-shrink:0}
 .home .htop{display:flex;align-items:flex-end;justify-content:space-between}
 .home .htitle{font-size:34px;font-weight:900;letter-spacing:.02em}
-.home .hhoney{font-weight:800;color:var(--honey);font-size:16px;padding:6px 12px;border-radius:14px;background:rgba(246,184,75,.12)}
+.home .hhoney{white-space:nowrap;font-weight:800;color:var(--honey);font-size:16px;padding:6px 12px;border-radius:14px;background:rgba(246,184,75,.12)}
 .home .pbar{position:relative;top:0;height:26px}
 .home .pbar span{line-height:24px;font-size:13px}
 .hive{position:absolute;inset:0;z-index:16;display:flex;flex-direction:column;align-items:stretch;gap:10px;max-width:640px;margin:0 auto;padding:max(14px, env(safe-area-inset-top,0px)) max(16px, env(safe-area-inset-right,0px)) max(16px, env(safe-area-inset-bottom,0px)) max(16px, env(safe-area-inset-left,0px));background:radial-gradient(120% 75% at 50% 40%, var(--ink-2) 0%, var(--ink) 72%);background-color:var(--ink)}
@@ -129,6 +129,24 @@ button:focus-visible{outline:2px solid var(--honey);outline-offset:3px;border-ra
 .home .hstats div{flex:1;padding:10px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid var(--line);text-align:center;font-size:12px;color:var(--muted)}
 .home .hstats b{display:block;font-size:20px;color:var(--text)}
 .home h3{margin:6px 0 0;font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.home .htop{align-items:center}
+.home .mark{font-size:15px}
+.hicons{display:flex;align-items:center;gap:6px}
+.hic{width:38px;height:38px;flex:none;border-radius:13px;background:rgba(255,255,255,.06);border:1px solid var(--line);display:flex;align-items:center;justify-content:center}
+.hic svg{width:21px;height:21px;fill:none;stroke:var(--text);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.hflower{position:relative;flex:1 0 auto;min-height:360px}
+.hpet{position:absolute;isolation:isolate;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;transform:translate(-50%,-50%);padding:0 8px;transition:transform .12s}
+.hpet:active{transform:translate(-50%,-50%) scale(.95)}
+.hpet>svg.bg{position:absolute;inset:0;width:100%;height:100%;z-index:-1;overflow:visible}
+.hpet>svg.ic{width:30%;height:auto;fill:none;stroke:#1b1410;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;margin-bottom:3px}
+.hpet b{font-size:1em;white-space:nowrap;color:#1b1410;font-weight:900;line-height:1.1}
+.hpet small{font-size:.7em;color:rgba(27,20,16,.75);font-weight:700;margin-top:2px;line-height:1.15}
+.hpet.main{z-index:1;padding-top:4px}
+.hpet.main .hlv{font-size:.82em;font-weight:900;letter-spacing:.12em;color:#5a3a00}
+.hpet.main .n{font-size:2em;font-weight:900;color:#2b1a00;line-height:1}
+.hpet.main svg.mini{width:38%;height:auto;margin:3px 0 4px}
+.hpet.main .go{padding:.35em 1.1em;border-radius:99px;background:#2b1a00;color:#ffd27a;font-weight:900;font-size:1em;white-space:nowrap}
+.hpet .new{position:absolute;top:2%;right:4%;background:#ff6f6f;color:#fff;font-size:10px;font-weight:900;padding:3px 7px;border-radius:99px;letter-spacing:.05em}
 .home .tlist{gap:12px}
 .home .trow{box-shadow:0 4px 0 rgba(0,0,0,.3);background:linear-gradient(rgba(255,255,255,.08),rgba(255,255,255,.03))}
 .home .trow:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.3)}
@@ -366,15 +384,14 @@ button:focus-visible{outline:2px solid var(--honey);outline-offset:3px;border-ra
 
 <div class="app">
   <section class="home" id="home" hidden>
-    <div class="htop"><div><div class="mark">Slipcomb</div><div class="htitle">Home</div></div><span class="hhoney" id="hHoney">0 honey</span></div>
+    <div class="htop"><span class="mark">Slipcomb</span><span class="hicons">
+      <button type="button" class="hic" id="hLevels" aria-label="Level map"><svg viewBox="0 0 24 24"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></svg></button>
+      <span class="hhoney" id="hHoney">0</span>
+      <button type="button" class="hic" id="hShop" aria-label="Style shop"><svg viewBox="0 0 24 24"><path d="M12 3c-4.9 0-9 3.6-9 8 0 2.6 1.6 4.4 4 4.4 1.5 0 2 .9 2 2 0 1.8 1.4 3.6 3 3.6 4.9 0 9-3.9 9-9S16.9 3 12 3z"/><circle cx="7.5" cy="10.5" r="1.3"/><circle cx="11" cy="7" r="1.3"/><circle cx="15.5" cy="7.5" r="1.3"/></svg></button>
+      <button type="button" class="hic" id="hSet" aria-label="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></span></div>
     <div class="pbar" id="hbar"><i id="hfill"></i><span id="htext"></span></div>
-    <button class="btn" id="hContinue" type="button">Continue</button>
+    <div class="hflower" id="hFlower"></div>
     <div class="hstats" id="hStats"></div>
-    <button class="btn ghost" id="hLevels" type="button">Level map</button>
-    <button class="btn ghost hlab" id="hHive" type="button"><b>New: Hive Fill</b><small>A logic puzzle: fill the honeycomb with 1 to 7</small></button>
-    <button class="btn ghost" id="hLab" type="button">Lab: try new mechanics</button>
-    <h3>Games</h3>
-    <div class="tlist" id="homeList"></div>
   </section>
   <header class="top">
     <div class="brand"><span class="mark">Slipcomb</span><span class="lvl" id="lvl">Level 1</span></div>
@@ -525,7 +542,7 @@ button:focus-visible{outline:2px solid var(--honey);outline-offset:3px;border-ra
   <h2>Settings</h2>
   <div class="row"><div><span>Sound</span><small>Soft pops and taps</small></div><button class="sw" id="swSound" role="switch" aria-checked="true" type="button" aria-label="Sound"></button></div>
   <div class="row"><div><span>Relaxed mode</span><small>No hearts. Blocked taps cost nothing.</small></div><button class="sw" id="swRelax" role="switch" aria-checked="false" type="button" aria-label="Relaxed mode"></button></div>
-  <div class="row" style="border:0"><div><span>Privacy</span><small>No ads, no accounts, no tracking. Progress stays on this phone. Version <b id="appVer">35</b></small></div></div>
+  <div class="row" style="border:0"><div><span>Privacy</span><small>No ads, no accounts, no tracking. Progress stays on this phone. Version <b id="appVer">36</b></small></div></div>
   <button class="btn" id="bSetClose" type="button" style="margin-top:12px">Done</button>
   <button class="btn warn" id="bReset" type="button">Reset progress</button>
 </div></div>
@@ -2470,25 +2487,63 @@ function openWords(cfg){
       '<button type="button" class="trow" data-g="comb"><span><b>Honeycomb</b><small>Make words from seven letters. Up to 10 honey.</small></span></button>'+
       '<button type="button" class="trow" data-g="rack"><span><b>Letter rack</b><small>Three racks, one best word each. Up to 10 honey.</small></span></button>';
   }
-  function openGames(){ $('gameList').innerHTML=gamesHTML(); show('vGames'); }
+  function openGames(only){ $('gameList').innerHTML=gamesHTML(); if (Array.isArray(only)) [...$('gameList').querySelectorAll('[data-g]')].forEach(b=>{ if (!only.includes(b.dataset.g)) b.remove(); }); show('vGames'); }
   /* Home: the hub between levels, with the games, the prize bar and your progress */
   function showHome(){
     ['vWin','vFail','vStuck','vReward','vWord','vGames'].forEach(id=>hide(id));
-    $('hHoney').textContent=(save.honey||0)+' honey';
+    $('hHoney').textContent='\u{1F36F} '+(save.honey||0);
     $('hfill').style.width=Math.min(100, save.bar.pts/BAR_GOAL*100)+'%';
     $('htext').textContent='Prize bar '+save.bar.pts+' / '+BAR_GOAL+(save.bar.pts>0 ? ' \u00b7 '+fmt(save.bar.left)+' left' : ' \u00b7 clock runs while you play');
     const lvl=Math.min(save.level||1, save.max||1), stars=Object.values(save.stars||{}).reduce((a,b)=>a+b,0);
-    $('hContinue').textContent='Play level '+lvl+(SHOWCASE[lvl]?' \u00b7 Showcase':'');
+    homeFlower(lvl);
     $('hStats').innerHTML='<div><b>'+((save.max||1)-1)+'</b>levels cleared</div><div><b>'+stars+'</b>stars</div><div><b>'+(save.rushBest||0)+'</b>rush best</div>';
-    $('homeList').innerHTML=gamesHTML();
-    $('home').hidden=false;
+    $('home').hidden=false; homeLayout();
   }
   const leaveHome=()=>{ $('home').hidden=true; };
-  $('hContinue').onclick=()=>{ leaveHome(); const n=Math.min(save.level||1, save.max||1); if (!L || mode.kind!=='level' || L.n!==n || done) load(n); };
-  $('hLab').onclick=()=>openLab();
-  $('hHive').onclick=()=>{ leaveHome(); openHive(); };
+  /* Home is a flower of rounded hexes: the main game in the middle, the other games around it */
+  const rhexPath=(w,h,r)=>{ const P=[-90,-30,30,90,150,210].map(a=>[w/2+Math.cos(a*Math.PI/180)*w/Math.sqrt(3), h/2+Math.sin(a*Math.PI/180)*h/2]);
+    let d=''; P.forEach((p,i)=>{ const t=u=>{ const L=Math.hypot(u[0]-p[0],u[1]-p[1]); return [p[0]+(u[0]-p[0])*r/L, p[1]+(u[1]-p[1])*r/L]; }, s1=t(P[(i+5)%6]), s2=t(P[(i+1)%6]);
+      d+=(i?'L':'M')+s1[0].toFixed(1)+' '+s1[1].toFixed(1)+'Q'+p[0].toFixed(1)+' '+p[1].toFixed(1)+' '+s2[0].toFixed(1)+' '+s2[1].toFixed(1); }); return d+'Z'; };
+  const hexBg=(w,h,r,c1,c2,id)=>'<svg class="bg" viewBox="0 0 '+w+' '+h+'" aria-hidden="true"><defs><linearGradient id="'+id+'" x1="0" y1="0" x2=".4" y2="1"><stop offset="0" stop-color="'+c1+'"/><stop offset="1" stop-color="'+c2+'"/></linearGradient></defs><path d="'+rhexPath(w,h,r)+'" transform="translate(0 6)" fill="rgba(0,0,0,.35)"/><path d="'+rhexPath(w,h,r)+'" fill="url(#'+id+')"/></svg>';
+  const PETALS=[
+    {g:'words', t:'Words', c:['#ffe0a3','#f3b53c'], i:'<path d="M5 18L9 6l4 12M6.5 14h5"/><path d="M15 10h4l-4 8h4"/>'},
+    {g:'hive', t:'Hive Fill', c:['#d9c7ff','#a98bf0'], i:'<path d="M12 3l7 4v8l-7 4-7-4V7z"/><path d="M12 7v10M8 9.5l8 5M16 9.5l-8 5"/>'},
+    {g:'daily', t:'Daily', c:['#b9ecff','#5fc6e8'], i:'<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/>'},
+    {g:'chal', t:'Challenge', c:['#ffc0a8','#f2875a'], i:'<path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6-5.3-3-5.3 3 1.2-6L3.4 9.3l6-.7z"/>'},
+    {g:'quick', t:'Zen \u00b7 Rush', c:['#c6f0b8','#8fd77f'], i:'<circle cx="12" cy="13" r="7"/><path d="M12 9v4l3 2M10 3h4"/>'},
+    {g:'lab', t:'Lab', c:['#ffc4dc','#f28cb8'], i:'<path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4A2 2 0 0 0 19 18l-5-9V3"/><path d="M7.5 15h9"/>'},
+  ];
+  function homeFlower(lvl){
+    const doneToday=!!(save.daily||{})[today()], sets=(save.sets||[]).length;
+    const sub={words: sets ? sets+' letter set'+(sets>1?'s':'')+' saved' : 'Honeycomb \u00b7 rack', hive:'Puzzle '+((save.hive&&save.hive.n)||1), daily: doneToday ? 'Done today \u2713' : 'One board a day',
+      chal:'Challenge '+(save.chal||1), quick:'Endless or timed', lab:'Try new mechanics'};
+    const C=['#fff3d6','#8fd77f','#5fc6e8','#b39af2','#f28cb8','#f2875a','#7fd3ff'];
+    let mini='<svg class="mini" viewBox="-31 -29 62 58" aria-hidden="true">'; [[0,0],[1,0],[0,1],[-1,1],[-1,0],[0,-1],[1,-1]].forEach(([q,r],i)=>{ const x=17.3*(q+r/2), y=15*r; mini+='<path d="'+rhexPath(17,19.6,2.6)+'" transform="translate('+(x-8.5).toFixed(1)+' '+(y-9.8).toFixed(1)+')" fill="'+C[i]+'" stroke="rgba(43,26,0,.35)" stroke-width="1"/>'; }); mini+='</svg>';
+    $('hFlower').innerHTML = PETALS.map((p,i)=>'<button type="button" class="hpet" data-g="'+p.g+'">'+hexBg(100,115,16,p.c[0],p.c[1],'hp'+i)+'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">'+p.i+'</svg><b>'+p.t+'</b><small>'+sub[p.g]+'</small>'+(p.g==='hive' && !save.seen.hive ? '<span class="new">NEW</span>' : '')+'</button>').join('') +
+      '<button type="button" class="hpet main" id="hContinue" aria-label="Play level '+lvl+'">'+hexBg(140,161,22,'#ffd27a','#d98f22','hpm')+'<span class="hlv">'+(SHOWCASE[lvl]?'SHOWCASE':'LEVEL')+'</span><span class="n">'+lvl+'</span>'+mini+'<span class="go">Play \u25b8</span></button>';
+  }
+  function homeLayout(){
+    const f=$('hFlower'); if ($('home').hidden) return;
+    const W=f.clientWidth, H=f.clientHeight, pw=Math.min(112, W*.27, H*.24), R=pw*1.33, cx=W/2, cy=H/2;
+    [...f.querySelectorAll('.hpet:not(.main)')].forEach((el,i)=>{ const a=(-120+i*60)*Math.PI/180; el.style.left=(cx+R*Math.cos(a))+'px'; el.style.top=(cy+R*Math.sin(a))+'px'; el.style.width=pw+'px'; el.style.height=(pw*1.15)+'px'; });
+    f.querySelectorAll('.hpet>svg.ic').forEach(el=>{ el.style.width=el.style.height=(pw*.32)+'px'; });
+    const mi=f.querySelector('svg.mini'); if (mi){ mi.style.width=(pw*.44)+'px'; mi.style.height=(pw*.41)+'px'; }
+    f.querySelectorAll('.hpet').forEach(el=>{ el.style.fontSize=(pw*.135).toFixed(1)+'px'; });
+    const m=f.querySelector('.main'); m.style.left=cx+'px'; m.style.top=cy+'px'; m.style.width=(pw*1.4)+'px'; m.style.height=(pw*1.61)+'px';
+  }
+  addEventListener('resize', ()=>homeLayout());
+  $('hFlower').addEventListener('click', e=>{
+    const b=e.target.closest('.hpet'); if (!b) return;
+    if (b.id==='hContinue'){ leaveHome(); const n=Math.min(save.level||1, save.max||1); if (!L || mode.kind!=='level' || L.n!==n || done) load(n); return; }
+    const g=b.dataset.g;
+    if (g==='hive'){ leaveHome(); openHive(); return; }
+    if (g==='lab'){ openLab(); return; }
+    if (g==='words' || g==='quick'){ openGames(g==='words' ? ['sets','comb','rack'] : ['zen','rush']); return; }
+    leaveHome(); ({daily:startDaily, chal:startChallenge})[g]();
+  });
   $('hLevels').onclick=()=>{ leaveHome(); $('bLevels').click(); };
-  $('homeList').onclick=e=>{ const b=e.target.closest('[data-g]'); if (!b) return; if (b.dataset.g!=='shop' && b.dataset.g!=='lab') leaveHome(); $('gameList').onclick(e); };
+  $('hShop').onclick=()=>openShop();
+  $('hSet').onclick=()=>$('bSettings').click();
   $('bGames').onclick = showHome;
   $('bGamesClose').onclick = ()=>hide('vGames');
 
@@ -2538,6 +2593,7 @@ function openWords(cfg){
   $('bLabClose').onclick = ()=>{ hide('vLab'); if (mode.kind==='lab' && $('home').hidden) showHome(); };
   $('gameList').onclick = e=>{
     const b=e.target.closest('[data-g]'); if (!b || b.disabled) return; hide('vGames'); setArmed(null);
+    if (!['shop','lab'].includes(b.dataset.g)) leaveHome();
     ({lab:openLab, shop:openShop, zen:startZen, rush:startRush, daily:startDaily, chal:startChallenge, comb:combRound, rack:rackRound, hive:openHive, sets:()=>trayRound(null, save.sets[0])})[b.dataset.g]();
   };
 
