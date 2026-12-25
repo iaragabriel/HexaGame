@@ -542,7 +542,7 @@ button:focus-visible{outline:2px solid var(--honey);outline-offset:3px;border-ra
   <h2>Settings</h2>
   <div class="row"><div><span>Sound</span><small>Soft pops and taps</small></div><button class="sw" id="swSound" role="switch" aria-checked="true" type="button" aria-label="Sound"></button></div>
   <div class="row"><div><span>Relaxed mode</span><small>No hearts. Blocked taps cost nothing.</small></div><button class="sw" id="swRelax" role="switch" aria-checked="false" type="button" aria-label="Relaxed mode"></button></div>
-  <div class="row" style="border:0"><div><span>Privacy</span><small>No ads, no accounts, no tracking. Progress stays on this phone. Version <b id="appVer">36</b></small></div></div>
+  <div class="row" style="border:0"><div><span>Privacy</span><small>No ads, no accounts, no tracking. Progress stays on this phone. Version <b id="appVer">37</b></small></div></div>
   <button class="btn" id="bSetClose" type="button" style="margin-top:12px">Done</button>
   <button class="btn warn" id="bReset" type="button">Reset progress</button>
 </div></div>
@@ -575,11 +575,11 @@ const LAB = {
   timer:{title:'Timer tile', text:'The tile with the clock has to leave within that many moves, or it sets into stone where it stands.', R:2, tiles:[[-2,1,0,{timer:3}],[0,1,5],[0,2,3],[-1,0,4],[1,-2,1],[-1,-1,3]]},
   conveyor:{title:'Conveyor', text:'After every move, a tile resting on the belt rides one cell along it. Off the end is a hole.', R:2, stones:[[0,2]], feats:[[-2,1,{t:'conv',d:0}],[-1,1,{t:'conv',d:0}],[0,1,{t:'conv',d:0}],[1,1,{t:'hole'}]],
     tiles:[[-2,1,1,{letter:'a'}],[0,-1,1,{letter:'b'}],[2,-1,4],[1,-1,0],[1,0,5]]},
-  mirror:{title:'Mirror', text:'A tile that slides onto a mirror bounces off it. Where it goes depends on where it came from.', R:2, feats:[[0,0,{t:'mirror',k:0}],[-1,-1,{t:'mirror',k:2}]],
+  mirror:{title:'Mirror', text:'A mirror bounces a tile like light: the angle in equals the angle out. Tap the mirror to see every bounce.', R:2, feats:[[0,0,{t:'mirror',k:0}],[-1,-1,{t:'mirror',k:2}]],
     tiles:[[1,-2,3],[-2,2,1],[2,0,3],[-1,1,2],[-2,0,2],[0,-2,4],[1,-1,4]]},
   ice:{title:'Melting ice', text:'Ice bridges a hole. Every tile that crosses it, even one that bumps back, melts it a little. Save the letters.', R:2, feats:[[0,0,{t:'ice',n:3}]],
     tiles:[[2,0,3],[-1,0,3],[0,-1,5,{letter:'i'}],[0,-2,5],[1,-1,4,{letter:'c'}],[2,-2,4,{letter:'e'}]]},
-  magnet:{title:'Magnet', text:'After every move, the magnet pulls the nearest tile on each of its six lines one cell closer.', R:2, magnets:[[0,0]], stones:[[2,-1]],
+  magnet:{title:'Magnet', text:'Tap the magnet to pull the nearest tile on each of its six lines one cell closer. It has 2 charges, so pick your moment.', R:2, magnets:[[0,0,2]], stones:[[2,-1]],
     tiles:[[1,-1,5],[2,0,2],[-2,0,3],[-2,2,4],[0,2,5]]},
 };
 const LAB_ORDER = ['switch','timer','conveyor','mirror','ice','magnet'];
@@ -708,7 +708,11 @@ function params(n){
   P.theme = pick;
   if (!pick.includes('arrows') && n%2===0) P.arrows = 1;   // arrow pads stay familiar between arrow-themed levels
   P.reach = pick.includes('carousels') && rng()<.6;
-  P.deep = n%3===1;   // every third level is a deep one: long chains you have to plan
+  P.deep = n%3===1;
+  // trial mechanics from the Lab, now in real levels
+  P.lhole = n%5===0;   // letter level
+  P.sw = n>=46 && n%7===3; P.timer = n>=46 && n%7===5; P.ice = n>=46 && n%6===2;
+  if (P.ice){ P.holes = Math.max(P.holes, 1); }   // every third level is a deep one: long chains you have to plan
   P.bomb = n>=31 && n%6===1;
   if (n>=34 && n%6===4){ P.bomb = true; P.det = true; }
   if (P.R<=4){ P.bomb = false; P.det = false; }   // no blasts on small boards   // detonator: a one-hit bomb that only a tile bent in by a turn pad can reach
@@ -741,29 +745,44 @@ function solve(B){
   const solid=new Set([...B.stones,...B.rotators,...(B.cars||[])].map(([q,r])=>key(q,r)));
   const feats=new Map(B.feats.map(([q,r,f])=>[key(q,r),f]));
   const bombs=new Map((B.bombs||[]).map(([q,r,h])=>[key(q,r),h])); let hits=0;
-  const cellAt=(x,y)=>{const k=key(x,y); return bombs.has(k)?4:solid.has(k)||tiles.has(k)?1:0;};
+  // amber walls are solid unless a tile is parked on their switch; a tile that reaches a free switch parks there
+  const walls=new Map((B.walls||[]).map(([q,r,id])=>[key(q,r),id])), swAt=new Map();
+  feats.forEach((f,k)=>{ if (f.t==='switch') swAt.set(f.id,k); });
+  const wallShut=k=>walls.has(k) && !tiles.has(swAt.get(walls.get(k)));
+  const cellAt=(x,y)=>{const k=key(x,y); return bombs.has(k)?4:solid.has(k)||tiles.has(k)||wallShut(k)?1:0;};
+  const onSwitch=k=>{ const f=feats.get(k); return f && f.t==='switch'; };
   const blast=bk=>{ const [bq,br]=unkey(bk); bombs.delete(bk); DIRS.forEach(([a,b])=>{ const nk=key(bq+a,br+b); if (tiles.has(nk)) tiles.delete(nk); }); };
   const featAt=(x,y)=>feats.get(key(x,y))||null;
-  const used=new Set(), order=[]; let moves=0;
+  const used=new Set(), order=[], steps=[]; let moves=0;
   for (let guard=0; guard<5000; guard++){
     let progress=false;
+    // tiles parked on a switch are moved only when nothing else can move, so they hold their wall open while it helps
+    for (const phase of [0,1]){ if (progress) break;
     for (const [k,d0] of [...tiles]){
-      if (!tiles.has(k)) continue;
+      if (!tiles.has(k) || (phase===0) === onSwitch(k)) continue;
       tiles.delete(k);
-      let [q,r]=unkey(k), d=d0, gone=false, hop=0; const touch=[];
+      let [q,r]=unkey(k), d=d0, gone=false, hop=0, parked=null; const touch=[];
       for (; hop<8; hop++){
         const tr=trace(q,r,d,B.R,cellAt,featAt,false); touch.push(...tr.touched);
         if (tr.end==='exit' || tr.end==='pit'){ gone=true; break; }
         if (tr.end==='bomb'){ gone=true; hits++; const bk=key(...tr.at); bombs.set(bk, bombs.get(bk)-1); if (bombs.get(bk)<=0) blast(bk); break; }
+        if (tr.end==='dock' && tr.sw){ parked=[key(...tr.at), tr.pts[tr.pts.length-1][2]]; break; }
         if (tr.end==='dock'){ [q,r]=tr.at; d=tr.pts[tr.pts.length-1][2]; continue; }
         break;
       }
-      if (gone){ progress=true; moves+=hop+1; order.push(k); touch.forEach(t=>{ used.add(t); const f=feats.get(t); if (f && f.t==='crumble') feats.set(t,{t:'hole'}); else if (f && f.t==='ice') feats.set(t, f.n>1 ? {...f, n:f.n-1} : {t:f.under||'hole'}); }); }
+      if (parked){ tiles.set(parked[0], parked[1]); steps.push(k); progress=true; moves+=hop+1; touch.forEach(t=>used.add(t)); continue; }
+      if (gone){ progress=true; moves+=hop+1; order.push(k); steps.push(k); touch.forEach(t=>{ used.add(t); const f=feats.get(t); if (f && f.t==='crumble') feats.set(t,{t:'hole'}); else if (f && f.t==='ice') feats.set(t, f.n>1 ? {...f, n:f.n-1} : {t:f.under||'hole'}); }); }
       else tiles.set(k,d0);
+    }
+    }
+    if (!progress){   // last resort: a tile that bumps across ice melts it a little (it costs a move)
+      for (const [k,d0] of [...tiles]){ tiles.delete(k); const [q,r]=unkey(k), tr=trace(q,r,d0,B.R,cellAt,featAt,false); tiles.set(k,d0);
+        const ik=tr.end==='blocked' && tr.touched.find(t=>{ const f=feats.get(t); return f && f.t==='ice'; });
+        if (ik){ const f=feats.get(ik); feats.set(ik, f.n>1 ? {...f, n:f.n-1} : {t:f.under||'hole'}); moves++; steps.push(k); progress=true; break; } }
     }
     if (!progress) break;
   }
-  return {ok:tiles.size===0, used, moves, order, hits};
+  return {ok:tiles.size===0, used, moves, order, steps, hits};
 }
 function generate(n, noScramble, salt, opts){
   const rng = mulberry32((Math.imul(n, 2654435761) ^ 0x2545F491 ^ Math.imul(salt||0, 0x9E3779B1)) >>> 0);
@@ -902,6 +921,57 @@ function generate(n, noScramble, salt, opts){
     }
     if (best && best.allUsed && layout>=1) break;
   }
+  // Trial mechanics that passed the Lab (Iara, Dec 25): pressure switch + wall, timer tile, melting ice.
+  // Each is added to the finished board only if the board stays solvable, so none can make a level unwinnable.
+  best.walls=[];
+  if (!P.legacy){
+    const solid = () => best.stones;
+    const okNow = () => solve(best).ok;
+    const busy = new Set(); best.rotators.forEach(([q,r])=>DIRS.forEach(([a,b])=>busy.add(key(q+a,r+b)))); best.carDefs.forEach(([q,r,pt,o,rc])=>{ carCells(q,r,pt,o).forEach(([a,b])=>busy.add(key(a,b))); if (rc) carCells(q,r,pt,o,2).forEach(([a,b])=>busy.add(key(a,b))); });
+    const fset = () => new Map(best.feats.map(([q,r,f])=>[key(q,r),f]));
+    // cells that many tile lanes cross (lanes traced with every other tile gone)
+    const crossedNow = () => { const solidK=new Set(solid().map(([q,r])=>key(q,r))), fm=fset(), crossed=new Map();
+      best.tiles.filter(t=>!t.lock).forEach(t=>{ const tr=trace(t.q,t.r,t.d,shape,(x,y)=>solidK.has(key(x,y))?1:0,(x,y)=>fm.get(key(x,y))||null,true);
+        for (let i=0;i+1<tr.pts.length;i++){ const a=tr.pts[i], b=tr.pts[i+1]; if (b[3]===2) continue; let [x,y]=a; for (let st=0;st<40 && !(x===b[0]&&y===b[1]);st++){ x+=DIRS[a[2]][0]; y+=DIRS[a[2]][1]; const k=key(x,y); crossed.set(k,(crossed.get(k)||0)+1); } } });
+      return crossed; };
+    if (P.lhole){   // letter levels: a busy crossing becomes a hole, so letters in those lanes race for the ice the level puts over it
+      const crossed=crossedNow(), fm=fset(), tset=new Map(best.tiles.map(t=>[key(t.q,t.r),t]));
+      const spots=[...crossed].filter(([k,c])=>c>=3 && tset.has(k) && !fm.has(k) && !busy.has(k) && !tset.get(k).lock).sort((a,b)=>b[1]-a[1]).map(([k])=>k);
+      const keepTiles=best.tiles, keepFeats=best.feats;
+      for (const k of spots.slice(0,6)){ best.tiles=keepTiles.filter(t=>key(t.q,t.r)!==k); best.feats=keepFeats.concat([[...unkey(k),{t:'hole'}]]); if (okNow()) break; best.tiles=keepTiles; best.feats=keepFeats; }
+    }
+    if (P.ice){   // a busy crossing becomes a hole covered by ice that holds three crossings
+      const crossed=crossedNow(), fm=fset(), tset=new Map(best.tiles.map(t=>[key(t.q,t.r),t]));
+      const spots=[...crossed].filter(([k,c])=>c>=3 && tset.has(k) && !fm.has(k) && !busy.has(k) && !tset.get(k).lock).sort((a,b)=>b[1]-a[1]).map(([k])=>k);
+      const keepTiles=best.tiles, keepFeats=best.feats;
+      for (const k of spots.slice(0,6)){ best.tiles=keepTiles.filter(t=>key(t.q,t.r)!==k); best.feats=keepFeats.concat([[...unkey(k),{t:'ice', n:3, under:'hole'}]]); if (okNow()) break; best.tiles=keepTiles; best.feats=keepFeats; }
+    }
+    if (P.sw){   // a cell many lanes cross becomes an amber wall; a tile parked on the amber switch opens it
+      const solidK=new Set(solid().map(([q,r])=>key(q,r))), fm=fset();
+      const lanes = best.tiles.filter(t=>!t.lock).map(t=>trace(t.q,t.r,t.d,shape,(x,y)=>solidK.has(key(x,y))?1:0,(x,y)=>fm.get(key(x,y))||null,true));
+      const crossed = new Map(); lanes.forEach(tr=>{ for (let i=0;i+1<tr.pts.length;i++){ const a=tr.pts[i], b=tr.pts[i+1]; if (b[3]===2) continue; let [x,y]=a; for (let st=0;st<40 && !(x===b[0]&&y===b[1]);st++){ x+=DIRS[a[2]][0]; y+=DIRS[a[2]][1]; const k=key(x,y); crossed.set(k,(crossed.get(k)||0)+1); } } });
+      const tset=new Set(best.tiles.map(t=>key(t.q,t.r)));
+      const spots=[...crossed].filter(([k])=>tset.has(k) && !fm.has(k) && !busy.has(k) && !best.tiles.find(t=>key(t.q,t.r)===k).lock).sort((a,b)=>b[1]-a[1]).map(([k])=>k);
+      const keepTiles=best.tiles, keepFeats=best.feats; let pick=null;
+      outer: for (const wk of spots.slice(0,6)) for (const sk of spots.slice(0,10)){
+        if (sk===wk || hexDist(...unkey(sk).map((v,i)=>v-unkey(wk)[i]))<2) continue;
+        best.tiles=keepTiles.filter(t=>{ const k=key(t.q,t.r); return k!==wk && k!==sk; }); best.feats=keepFeats.concat([[...unkey(sk),{t:'switch',id:0}]]); best.walls=[[...unkey(wk),0]];
+        if (okNow()){ const needed=!solve({...best, stones:solid().concat([unkey(wk)]), walls:[]}).ok; if (!pick || needed){ pick={wk,sk,needed}; if (needed) break outer; } }
+      }
+      if (pick){ best.tiles=keepTiles.filter(t=>{ const k=key(t.q,t.r); return k!==pick.wk && k!==pick.sk; }); best.feats=keepFeats.concat([[...unkey(pick.sk),{t:'switch',id:0}]]); best.walls=[[...unkey(pick.wk),0]]; best.swNeeded=pick.needed; }
+      else { best.tiles=keepTiles; best.feats=keepFeats; best.walls=[]; }
+    }
+    if (P.timer){   // a tile with a countdown: it must leave in time or it sets into stone. Picked so that even then the level can still be cleared.
+      const s0 = solve(best), order=s0.order;
+      for (let i=2;i<Math.min(order.length,24);i++){
+        const t=best.tiles.find(x=>key(x.q,x.r)===order[i]); if (!t || t.lock || busy.has(order[i])) continue;
+        const keep=best.tiles; best.tiles=keep.filter(x=>x!==t); const stoneOk=solve({...best, stones:solid().concat([[t.q,t.r]])}).ok; best.tiles=keep;
+        if (!stoneOk) continue;
+        t.timer = i + 1 + (n<100 ? 4 : 3); break;
+      }
+    }
+    best.taps = solve(best).moves;
+  }
   // Rotators: scramble the arrows around each one; turning it the right number of times restores a solvable board.
   const tmap = new Map(best.tiles.map(t=>[key(t.q,t.r),t]));
   // Pick the scramble that leaves the most tiles around the rotator aimed straight at an obstacle.
@@ -947,7 +1017,7 @@ function generate(n, noScramble, salt, opts){
   const deadRot = rotators.filter(([q,r])=>!hasTile(DIRS.map(([a,b])=>[q+a,r+b])));
   const deadCar = carousels.filter(([q,r,pt,o,,reach])=>!hasTile(carCells(q,r,pt,o)) && !(reach && hasTile(carCells(q,r,pt,o,2))));
   const stonesOut = best.stones.concat(deadRot.map(([q,r])=>[q,r]), deadCar.map(([q,r])=>[q,r]));
-  return {R, bombs:best.bombs||[], shape:[...shape].map(unkey), stones:stonesOut, rotators:rotators.filter(x=>!deadRot.includes(x)), carousels:carousels.filter(x=>!deadCar.includes(x)), feats:best.feats, tiles:[...tmap.values()], par:best.taps+rotTaps, gates:!!P.gates};
+  return {R, bombs:best.bombs||[], shape:[...shape].map(unkey), stones:stonesOut, rotators:rotators.filter(x=>!deadRot.includes(x)), carousels:carousels.filter(x=>!deadCar.includes(x)), feats:best.feats, walls:best.walls, swNeeded:!!best.swNeeded, tiles:[...tmap.values()], par:best.taps+rotTaps, gates:!!P.gates};
 }
 /* ===== END GENERATOR ===== */
 
@@ -1077,8 +1147,8 @@ function generate(n, noScramble, salt, opts){
         '<text class="turns" y="9" text-anchor="middle" font-size="23" font-weight="800" fill="'+(turns>0?'#fff':'#ff8f8f')+'" font-family="system-ui,sans-serif">'+(turns==null?'':turns)+'</text></svg>';
     }
     if (type==='wall') return VB+'<path d="'+FACE+'" transform="translate(0 10)" fill="#1e1406"/><path d="'+FACE+'" fill="#4a3415" stroke="#ffb44d" stroke-width="3"/><g stroke="#ffb44d" stroke-width="6" stroke-linecap="round"><path d="M-18 -30V30M0 -36V36M18 -30V30"/></g><path d="M-30 -8H30" stroke="#ffb44d" stroke-width="5" stroke-linecap="round"/></svg>';
-    if (type==='magnet') return VB+'<path d="'+FACE+'" transform="translate(0 10)" fill="#170a0c"/><path d="'+FACE+'" fill="#3b2228" stroke="#b46a74" stroke-width="2"/><circle r="38" fill="none" stroke="#ff7a8a" stroke-opacity=".25" stroke-width="2" stroke-dasharray="3 6"/>'+
-      '<path d="M-17 -18V4A17 17 0 0 0 17 4V-18" fill="none" stroke="#e5484d" stroke-width="13"/><path d="M-17 -26V-16M17 -26V-16" stroke="#dfe6ea" stroke-width="13"/></svg>';
+    if (type==='magnet') return VB+(turns!=null?'':'')+'<path d="'+FACE+'" transform="translate(0 10)" fill="#170a0c"/><path d="'+FACE+'" fill="#3b2228" stroke="#b46a74" stroke-width="2"/><circle r="38" fill="none" stroke="#ff7a8a" stroke-opacity=".25" stroke-width="2" stroke-dasharray="3 6"/>'+
+      '<path d="M-17 -18V4A17 17 0 0 0 17 4V-18" fill="none" stroke="#e5484d" stroke-width="13"/><path d="M-17 -26V-16M17 -26V-16" stroke="#dfe6ea" stroke-width="13"/>'+(turns!=null?'<text class="turns" y="34" text-anchor="middle" font-size="22" font-weight="900" fill="'+(turns>0?'#fff':'#ff8f8f')+'" font-family="system-ui,sans-serif">'+turns+'</text>':'')+'</svg>';
     if (type==='stone') return VB+'<path d="'+FACE+'" transform="translate(0 10)" fill="#0a171c"/><path d="'+FACE+'" fill="#3d5a62"/><path d="'+FACE+'" fill="url(#gloss)"/><g fill="#2c464d"><circle cx="-12" cy="-10" r="5"/><circle cx="13" cy="4" r="7"/><circle cx="-6" cy="16" r="4"/></g></svg>';
     if (type==='glass') return VB+'<path d="'+FACE+'" transform="translate(0 10)" fill="#9fe3f0" fill-opacity=".18"/><path d="'+FACE+'" fill="#bdeef7" fill-opacity=".38" stroke="#dff7fc" stroke-width="3.5"/><path d="'+FACE+'" fill="url(#gloss)"/>'+
       '<path d="M-6 -44L-2 -18L-20 -6L-38 -12M-2 -18L16 -10L34 -22M16 -10L12 12L30 26M12 12L-10 18L-14 42M-10 18L-36 14" fill="none" stroke="rgba(255,255,255,.75)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -1138,6 +1208,9 @@ function generate(n, noScramble, salt, opts){
     gates:{title:'Gate level', text:'Every side of the board has a colored gate, and it only lets out tiles of that color. Any other tile bounces back and costs a heart. Some tiles start out facing the wrong gate: turn them with a rotator or carousel first. Gate levels pay double honey and prize points.', art:()=>ART(FEAT_SVG.gate(0))},
     carousels:{title:'Carousels', text:'A carousel carries tiles around itself. Each tap moves every tile on its claws one step clockwise, turning them with it. Two claws swap tiles, three cycle them, six turn the whole ring. The number is how many turns it has left. When it runs out, the carousel sinks into the floor and its cell opens up.', art:()=>ART(strip(fixedSVG('car',3,3,0)))},
     bomb:{title:'Bomb', text:'Some tiles are locked in pairs that point at each other and can never move. Slide tiles into the bomb: each one is swallowed and lowers its count. When the count hits zero it blows up and clears all six cells around it.', art:()=>ART(strip(fixedSVG('bomb',3)))},
+    sw:{title:'Pressure switch', text:'Park a tile on the amber switch and the amber wall opens, so tiles can slide through where the wall stood. Move the tile off and the wall closes again. You never need it, but it can save you moves.', art:()=>ART('<g transform="scale(.9)">'+strip(fixedSVG('wall'))+'</g>')},
+    timer:{title:'Timer tile', text:'The tile with the clock has to leave the board within that many moves. If time runs out it sets into stone where it stands. The level can still be cleared, but plan to free it early.', art:()=>ART(strip(tileSVG(0,null,3)))},
+    ice:{title:'Melting ice', text:'Ice covers a hole. Tiles can slide across it, but each crossing melts it a little, and after three it is a hole again. Use it while it lasts, and send any letters over first.', art:()=>ART(strip(FEAT_SVG.ice(0,{n:3})))},
     det:{title:'Detonator', text:'A detonator goes off with a single hit, and the blast clears the locked tiles around it. But no tile can reach it in a straight line: you have to bend one in. Send a tile across one of the arrow pads next to it, from the side, and the pad turns it into the detonator.', art:()=>ART(strip(fixedSVG('bomb',1)))},
     reach:{title:'Long-reach carousel', text:'This carousel has blue telescoping arms. Tap it to turn the tiles right next to it, like any carousel. Press and hold it to reach one cell further and turn the outer tiles instead. Both use the same turn count.', art:()=>'<svg viewBox="-130 -130 260 260">'+strip(fixedSVG('car',3,3,0,true)).replace(/^<svg[^>]*>/,'').replace(/<\/svg>$/,'')+'</svg>'},
     rotators:{title:'Rotators', text:'Tap a rotator to turn every tile touching it one notch clockwise. The number in the middle is how many turns it has left. When it runs out, the rotator sinks into the floor and its cell opens up.', art:()=>ART(strip(fixedSVG('rot',3)))},
@@ -1147,7 +1220,8 @@ function generate(n, noScramble, salt, opts){
     const ft = new Set([...feats.values()].map(f=>f.t)), fx = new Set([...fixed.values()].map(f=>f.type));
     const has = {stones:fx.has('stone'), rotators:fx.has('rot'), carousels:fx.has('car'), arrows:ft.has('arrow'), pits:ft.has('pit'), holes:ft.has('hole'), crumble:ft.has('crumble'), docks:ft.has('dock'), portals:ft.has('portal'), gates:ft.has('gate')};
     has.reach = [...fixed.values()].some(f=>f.reach); has.bomb = fx.has('bomb'); has.det = [...fixed.values()].some(f=>f.det);
-    for (const m of Object.keys(MECH).concat(['gates','reach','det','bomb'])){
+    has.sw = fx.has('wall'); has.timer = [...tiles.values()].some(t=>t.timer!=null); has.ice = ft.has('ice');
+    for (const m of Object.keys(MECH).concat(['gates','reach','det','bomb','sw','timer','ice'])){
       if ((m in has ? has[m] : n===MECH[m]) && !save.seen[m]){
         const I=INTROS[m]; $('introTitle').textContent=I.title; $('introText').textContent=I.text; $('introArt').innerHTML=I.art();
         save.seen[m]=1; persist(); show('vIntro'); return;
@@ -1201,6 +1275,16 @@ function generate(n, noScramble, salt, opts){
     });
   }
   // after every move: walls follow their switches, belts carry, magnets pull, timers count down
+  // timer tiles count down one per move; at zero the tile sets into stone where it stands
+  function timerTick(){
+    tiles.forEach((t,k)=>{ if (t.timer==null || t.el.classList.contains('moving')) return; t.timer--;
+      if (t.timer>0){ t.el.firstChild.innerHTML=tileSVG(t.d,t.letter,t.timer); if (t.timer<=1) t.el.firstChild.animate([{transform:'scale(1)'},{transform:'scale(1.1)'},{transform:'scale(1)'}],{duration:300}); return; }
+      tiles.delete(k); t.el.firstChild.animate([{filter:'grayscale(0) brightness(1)'},{filter:'grayscale(1) brightness(.6)'}],{duration:500,fill:'forwards'}).onfinish=()=>t.el.remove();
+      const el=document.createElement('div'); el.className='tile fixed stone'; el.innerHTML='<div class="in">'+fixedSVG('stone')+'</div>'; $('tiles').appendChild(el); placeEl(el,t.q,t.r);
+      el.firstChild.animate([{opacity:0,transform:'scale(1.15)'},{opacity:1,transform:'scale(1)'}],{duration:500,delay:300,fill:'backwards'});
+      fixed.set(k,{q:t.q,r:t.r,type:'stone',el}); tone(160,70,.4,'sawtooth',.06); if (t.letter && mode.lab) mode.lab.lost.push(t.letter);
+      setTimeout(()=>toast(mode.kind==='lab' ? 'Time ran out. That tile is stone now.' : 'Time ran out: that tile is stone now. The level can still be cleared.'), 200); });
+  }
   function labTick(){
     const wait = () => [...tiles.values()].some(t=>t.el.classList.contains('moving'));
     mode.busy=true; let tries=0; const m=mode;
@@ -1215,19 +1299,9 @@ function generate(n, noScramble, salt, opts){
       let belted=0, pulled=0;
       belts.forEach(([k,f])=>{ const t=tiles.get(k); if (!t) return; const nq=t.q+DIRS[f.d][0], nr=t.r+DIRS[f.d][1];
         if (hexDist(nq,nr)<=L.n_R && cellAt(nq,nr)!==0) return; belted++; nudge(t, nq, nr, 'belt'); });
-      fixed.forEach((m,mk)=>{ if (m.type!=='magnet') return;
-        DIRS.forEach(([a,b])=>{ for (let i=1;i<=2*L.n_R;i++){ const x=m.q+a*i, y=m.r+b*i, ck=key(x,y); if (hexDist(x,y)>L.n_R) return; const fx=fixed.get(ck); if (fx && !fx.open) return;
-          const t=tiles.get(ck); if (t){ if (i>=2){ pulled++; m.pulls=(m.pulls||0)+1; const [mx,my]=pxOf(m.q,m.r), [tx,ty]=pxOf(x,y); beam(mx,my,tx,ty); nudge(t, x-a, y-b, 'mag'); } return; } } });
-        if (m.pulls){ m.pulls=0; m.el.firstChild.animate([{transform:'scale(1)',filter:'drop-shadow(0 0 0 #ff5a6a)'},{transform:'scale(1.15)',filter:'drop-shadow(0 0 14px #ff5a6a)'},{transform:'scale(1)',filter:'drop-shadow(0 0 0 #ff5a6a)'}],{duration:450}); } });
-      if (pulled) toast('The magnet pulled '+(pulled===1?'a tile':pulled+' tiles')+' one cell closer.'); else if (belted) toast('The belt carried '+(belted===1?'a tile':belted+' tiles')+' one cell.');
+      if (belted) toast('The belt carried '+(belted===1?'a tile':belted+' tiles')+' one cell.');
       syncWalls();
-      tiles.forEach((t,k)=>{ if (t.timer==null) return; t.timer--;
-        if (t.timer>0){ t.el.firstChild.innerHTML=tileSVG(t.d,t.letter,t.timer); if (t.timer<=1) t.el.firstChild.animate([{transform:'scale(1)'},{transform:'scale(1.1)'},{transform:'scale(1)'}],{duration:300}); return; }
-        tiles.delete(k); t.el.firstChild.animate([{filter:'grayscale(0) brightness(1)'},{filter:'grayscale(1) brightness(.6)'}],{duration:500,fill:'forwards'}).onfinish=()=>t.el.remove();
-        const el=document.createElement('div'); el.className='tile fixed stone'; el.innerHTML='<div class="in">'+fixedSVG('stone')+'</div>'; $('tiles').appendChild(el); placeEl(el,t.q,t.r);
-        el.firstChild.animate([{opacity:0,transform:'scale(1.15)'},{opacity:1,transform:'scale(1)'}],{duration:500,delay:300,fill:'backwards'});
-        fixed.set(k,{q:t.q,r:t.r,type:'stone',el}); tone(160,70,.4,'sawtooth',.06); if (t.letter) mode.lab.lost.push(t.letter);
-        setTimeout(()=>toast('Time ran out. That tile is stone now.'), 200); });
+      timerTick();
       setTimeout(()=>{ if (mode!==m) return; mode.busy=false; if (!tiles.size && !done){ done=true; setTimeout(win, 300); } }, 380);
     };
     setTimeout(run, 120);
@@ -1259,7 +1333,7 @@ function generate(n, noScramble, salt, opts){
     $('tiles').innerHTML='';
     for (const t of g.tiles){ const tt={q:t.q,r:t.r,d:t.d,id:t.id,lock:t.lock,letter:t.letter,timer:t.timer}; tt.el=makeTile(tt); tiles.set(key(t.q,t.r), tt); }
     const addFixed=(list,type)=>list.forEach(([q,r])=>{ const el=document.createElement('div'); el.className='tile fixed '+type; el.innerHTML='<div class="in">'+fixedSVG(type)+'</div>'; $('tiles').appendChild(el); fixed.set(key(q,r),{q,r,type,el}); });
-    addFixed(g.stones,'stone'); addFixed(g.walls||[],'wall'); addFixed(g.magnets||[],'magnet'); (g.walls||[]).forEach(([q,r,id])=>{ fixed.get(key(q,r)).wid=id; }); addFixed(g.rotators,'rot'); addFixed(g.carousels||[],'car'); addFixed(g.bombs||[],'bomb');
+    addFixed(g.stones,'stone'); addFixed(g.walls||[],'wall'); addFixed(g.magnets||[],'magnet'); (g.magnets||[]).forEach(([q,r,n])=>{ const f=fixed.get(key(q,r)); f.turns=n??2; f.el.firstChild.innerHTML=fixedSVG('magnet',f.turns); }); (g.walls||[]).forEach(([q,r,id])=>{ fixed.get(key(q,r)).wid=id; }); addFixed(g.rotators,'rot'); addFixed(g.carousels||[],'car'); addFixed(g.bombs||[],'bomb');
     (g.bombs||[]).forEach(([q,r,h,det])=>{ const f=fixed.get(key(q,r)); f.hits=h; f.det=!!det; f.el.firstChild.innerHTML=fixedSVG('bomb',h); });
     (g.carousels||[]).forEach(([q,r,pat,o,n,reach])=>{ const f=fixed.get(key(q,r)); Object.assign(f,{pat,o,turns:n,reach:!!reach}); f.el.firstChild.innerHTML=fixedSVG('car',n,pat,o,!!reach); if (reach){ f.el.classList.add('reach'); $('tiles').prepend(f.el); } });
     g.rotators.forEach(([q,r,n])=>{ const f=fixed.get(key(q,r)); f.turns=n; f.el.firstChild.innerHTML=fixedSVG('rot',n); });
@@ -1463,6 +1537,8 @@ function generate(n, noScramble, salt, opts){
     if (!tiles.size){ done=true; setTimeout(win, 650); return; }
     heartsUI(false);
     if (mode.kind==='lab'){ labTick(); return; }
+    if ([...fixed.values()].some(f=>f.type==='wall')) syncWalls();
+    if ([...tiles.values()].some(t=>t.timer!=null)) timerTick();
     if (!mode.free && (mode.kind==='chal' || !save.relaxed) && mode.moves>=mode.limit){ done=true; setTimeout(()=>{ $('failTitle').textContent='Out of moves'; $('failText').textContent='Same board, same limit. Plan which tiles open the most room before you tap.'; fail(true); }, 700); return; }
     // dead end: no tile can move, even after spending the rotators' remaining turns
     const anyMove=()=>[...tiles.entries()].some(([k,t])=>{ tiles.delete(k); const e=trace(t.q,t.r,t.d,L.R,cellAt,featAt,false).end; tiles.set(k,t); return e!=='blocked'; });
@@ -1511,7 +1587,7 @@ function generate(n, noScramble, salt, opts){
     if (bridged) t.el.animate([{scale:1, filter:'drop-shadow(0 0 0 rgba(0,0,0,0))'},{scale:1.22, filter:'drop-shadow(0 10px 6px rgba(0,0,0,.45))', offset:.15},{scale:1.22, filter:'drop-shadow(0 10px 6px rgba(0,0,0,.45))', offset:.85},{scale:1, filter:'drop-shadow(0 0 0 rgba(0,0,0,0))'}],{duration:Math.max(300, dist/v)});
     const turnSounds=(total,dur,E)=>nodes.forEach(nd=>{ if(nd.turn) sfx.turn(E ? timeAt(E, nd.dist/total)*dur/1000 : nd.dist/total*dur/1000); });
 
-    if (mode.kind==='lab' || res.end!=='blocked') meltIce(res, 180);
+    meltIce(res, 180);   // every crossing melts ice, even a tile that bumps back
     if (mode.kind==='lab'){ if (t.letter && (res.end==='exit' || res.end==='pit' || res.end==='bomb')) (res.end==='exit' ? mode.lab.saved : mode.lab.lost).push(t.letter); }
     if (res.end==='exit' && t.letter){ if (mode.kind!=='lab') collectLetter(t.letter, 260); }
     else if (res.end==='pit' && t.letter){ const c=t.letter; setTimeout(()=>{ toast(mode.kind==='lab' ? 'The '+c.toUpperCase()+' fell in.' : 'The '+c.toUpperCase()+' was lost. A Bridge carries a letter over a pit or hole.'); tone(260,140,.18,'sawtooth',.05); }, 300); }
@@ -1691,8 +1767,33 @@ function generate(n, noScramble, salt, opts){
     const [q,r]=cellFromPoint(px,py), k=key(q,r);
     if (toolTap(q,r)) return;
     const f=fixed.get(k);
-    if (f){ if (f.type==='rot') return turnRotator(f); if (f.type==='car') return turnCarousel(f); f.el.firstChild.animate([{transform:'scale(1)'},{transform:'scale(.94)'},{transform:'scale(1)'}],{duration:180}); return; }
-    if (tiles.has(k)){ mode.moves++; moveTile(k); }
+    if (f){ if (f.type==='rot') return turnRotator(f); if (f.type==='car') return turnCarousel(f); if (f.type==='magnet') return pullMagnet(f); f.el.firstChild.animate([{transform:'scale(1)'},{transform:'scale(.94)'},{transform:'scale(1)'}],{duration:180}); return; }
+    if (tiles.has(k)){ mode.moves++; moveTile(k); return; }
+    const mf=feats.get(k); if (mf && mf.t==='mirror') mirrorGuide(q,r,mf);
+  }
+  // magnet: tap it to pull the nearest tile on each of its six lines one cell closer. It has a few charges.
+  function pullMagnet(m){
+    if ((m.turns??0)<=0){ toast('This magnet is spent.'); return; }
+    let pulled=0;
+    DIRS.forEach(([a,b])=>{ for (let i=1;i<=2*L.n_R;i++){ const x=m.q+a*i, y=m.r+b*i, ck=key(x,y); if (hexDist(x,y)>L.n_R) return; const fx=fixed.get(ck); if (fx && !fx.open) return;
+      const t=tiles.get(ck); if (t){ if (i>=2 && !t.el.classList.contains('moving')){ pulled++; const [mx,my]=pxOf(m.q,m.r), [tx,ty]=pxOf(x,y); beam(mx,my,tx,ty); nudge(t, x-a, y-b, 'mag'); } return; } } });
+    if (!pulled){ toast('Nothing for the magnet to pull: no tile on its lines with a gap in between.'); return; }
+    m.turns--; mode.moves++; m.el.firstChild.innerHTML=fixedSVG('magnet', m.turns);
+    m.el.firstChild.animate([{transform:'scale(1)',filter:'drop-shadow(0 0 0 #ff5a6a)'},{transform:'scale(1.15)',filter:'drop-shadow(0 0 14px #ff5a6a)'},{transform:'scale(1)',filter:'drop-shadow(0 0 0 #ff5a6a)'}],{duration:450});
+    toast('The magnet pulled '+(pulled===1?'a tile':pulled+' tiles')+' one cell closer. '+m.turns+' left.');
+    afterMove();
+  }
+  // mirror: tap it to see how it bounces tiles. It works like light on a real mirror: the angle in equals the angle out.
+  function mirrorGuide(q,r,f){
+    const [cx0,cy0]=pxOf(q,r), cell=SQ3*size*1.05, cols=['#ffd166','#7ee0ff','#ff9ecb'], seen=new Set(); let h='', i=0;
+    const end=deg=>{ const a=deg*Math.PI/180; return [cx0+Math.cos(a)*cell, cy0+Math.sin(a)*cell]; };
+    [0,1,2,3,4,5].forEach(d=>{ const nd=((f.k-d)%6+6)%6; if (nd===d) return;   // running along the mirror: it slides past
+      const inRay=(d+3)%6, pair=[inRay,nd].sort().join(); if (seen.has(pair)) return; seen.add(pair); const c=cols[i++%3];
+      const [x0,y0]=end(ANG[inRay]), [x1,y1]=end(ANG[nd]);
+      h+='<polyline style="fill:none;stroke:'+c+';stroke-width:4;stroke-linecap:round;stroke-linejoin:round;marker-start:url(#mgA'+i+');marker-end:url(#mgA'+i+')" points="'+x0.toFixed(1)+','+y0.toFixed(1)+' '+cx0.toFixed(1)+','+cy0.toFixed(1)+' '+x1.toFixed(1)+','+y1.toFixed(1)+'"/>'+
+        '<defs><marker id="mgA'+i+'" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><polygon points="0,0 10,5 0,10" style="fill:'+c+';stroke:none"/></marker></defs>'; });
+    $('preview').innerHTML=h; $('tip').textContent='A tile that comes in along one arm of a colored line leaves along the other arm, like light off a mirror. A tile sliding along the mirror passes it.'; $('tip').classList.add('live');
+    clearTimeout(mirrorGuide.t); mirrorGuide.t=setTimeout(hidePreview, 3500);
   }
 
   /* press and hold: show the route the tile would take, ignoring other tiles */
@@ -1834,7 +1935,7 @@ function generate(n, noScramble, salt, opts){
   $('bRestart').onclick = ()=>load(L.n, true, mode.spec);
   /* Hints use the same solver that checks levels, run from the board as it is now, so a hint never leads into a dead end. */
   const boardNow = () => ({R:L.R, bombs:[...fixed.values()].filter(f=>f.type==='bomb').map(f=>[f.q,f.r,f.hits]), tiles:[...tiles.values()].map(t=>({q:t.q,r:t.r,d:t.d,id:t.id})),
-    stones:[...fixed.values()].filter(f=>f.type==='stone').map(f=>[f.q,f.r]), rotators:[...fixed.values()].filter(f=>f.type==='rot').map(f=>[f.q,f.r]), cars:[...fixed.values()].filter(f=>f.type==='car').map(f=>[f.q,f.r]),
+    stones:[...fixed.values()].filter(f=>f.type==='stone').map(f=>[f.q,f.r]), walls:[...fixed.values()].filter(f=>f.type==='wall').map(f=>[f.q,f.r,f.wid||0]), rotators:[...fixed.values()].filter(f=>f.type==='rot').map(f=>[f.q,f.r]), cars:[...fixed.values()].filter(f=>f.type==='car').map(f=>[f.q,f.r]),
     feats:[...feats].map(([k,f])=>[...unkey(k),f])});
   function clearsOut(k){   // does this tap (plus sending it on from any dock) get the tile off the board?
     const t=tiles.get(k); tiles.delete(k); let [q,r]=[t.q,t.r], d=t.d, ok=false, hops=0;
@@ -2111,7 +2212,7 @@ function generate(n, noScramble, salt, opts){
   function peek(){
     const marks=[];
     const B=boardNow(); const s=solve(B);
-    if (s.ok){ s.order.slice(0,3).forEach((k,i)=>{ const t=tiles.get(k); if (t) marks.push([t.el,i+1]); }); }
+    if (s.ok){ const seen=new Set(); for (const k of s.steps){ if (seen.has(k)) break; seen.add(k); const t=tiles.get(k); if (t) marks.push([t.el,marks.length+1]); if (marks.length>=3) break; } }
     else {
       const plan=rotSearch(()=>solve(boardNow()).ok);
       if (plan) marks.push([plan.f.el,'\u00d7'+plan.k+(plan.ring===2?' hold':'')]);
@@ -2201,14 +2302,21 @@ function generate(n, noScramble, salt, opts){
     const safe = t => { const tr=lane(t); return tr.end==='exit' && !tr.touched.some(k=>{ const f=feats.get(k); return f && f.t==='crumble'; }); };
     const iceAt = t => { const tr=lane(t); if (tr.end!=='pit' || !tr.at) return null; const hk=key(...tr.at);
       const tr2=lane(t,(x,y)=>{ const k=key(x,y); return k===hk ? null : featAt(x,y); }); return tr2.end==='exit' ? hk : null; };
-    const all=shuffle([...tiles.values()].filter(t=>!t.lock), rng);
+    const all=shuffle([...tiles.values()].filter(t=>!t.lock && t.timer==null), rng);
     const icy=[], used=new Set();
-    for (const t of all){ if (icy.length>=2) break; const hk=iceAt(t); if (!hk || used.has(hk)) continue; used.add(hk);
+    // Ice that letters compete for: a hole that several lanes run into gets ice for just as many crossings as there are
+    // letters in those lanes. Plain tiles in the other lanes can use it up, so send the letters over first.
+    const canClear=()=>solve(boardNow()).ok || !!rotSearch(()=>solve(boardNow()).ok);
+    const holes=[...feats].filter(([k,f])=>f.t==='hole'||f.t==='pit').map(([k])=>k);
+    const byHole=holes.map(hk=>[hk, all.filter(t=>iceAt(t)===hk)]).filter(([,ts])=>ts.length>=2).sort((a,b)=>b[1].length-a[1].length);
+    race: for (const [hk,ts] of byHole) for (let k=Math.min(2, ts.length-1); k>=1; k--){ const f=feats.get(hk);
+      feats.set(hk,{t:'ice', n:k, under:f.t}); if (canClear()){ ts.slice(0,k).forEach(t=>icy.push([t,hk])); mode.iceRace=true; break race; } feats.set(hk,f); }
+    if (!icy.length) for (const t of all){ if (icy.length>=2) break; const hk=iceAt(t); if (!hk || used.has(hk)) continue; used.add(hk);
       // keep ice only where the board stays solvable with that hole covered
-      const f=feats.get(hk); feats.set(hk,{t:'ice', n:1, under:f.t}); if (solve(boardNow()).ok) icy.push([t,hk]); else feats.set(hk,f); }
+      const f=feats.get(hk); feats.set(hk,{t:'ice', n:1, under:f.t}); if (canClear()) icy.push([t,hk]); else feats.set(hk,f); }
     const rest=all.filter(t=>!icy.some(([u])=>u===t));
     const pool=icy.map(([t])=>t).concat(rest.filter(safe), rest.filter(t=>!safe(t))).slice(0, letters.length);
-    if (icy.length && !save.seen.lettIce){ save.seen.lettIce=1; persist(); setTimeout(()=>toast('Thin ice covers a hole in a letter\u2019s lane. It holds one tile, then breaks. Send the letter over first.'), 1400); }
+    if (icy.length && !save.seen['lettIce'+(mode.iceRace?'R':'')]){ save.seen['lettIce'+(mode.iceRace?'R':'')]=1;  save.seen.lettIce=1; persist(); setTimeout(()=>toast(mode.iceRace ? 'Ice over a hole: it holds only as many crossings as there are letters headed for it, and other tiles can use it up. Send the letters first.' : 'Thin ice covers a hole in a letter\u2019s lane. It holds one tile, then breaks. Send the letter over first.'), 1400); }
     pool.forEach((t,i)=>{ t.letter=letters[i]; t.el.firstChild.innerHTML=tileSVG(t.d,t.letter,t.timer); });
   }
   /* Spell by sliding: the order letters leave the board is the order they land in the tray.
